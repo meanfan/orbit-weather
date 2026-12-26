@@ -37,8 +37,10 @@
 1. 点击右上角「切换星球」，选择八大行星或月球。也可以按 Ctrl / ⌘ + K，搜索星球、地标或地球城市。
 2. 拖动球面旋转，点击选点，再按「查看天气」。在首页直接点击球面会立即更新天气。点击地名或放大按钮可重新打开选点窗口。
 3. 若要精确定位，可在选点窗口中输入十进制度数。北纬、东经为正，南纬、西经为负。地球支持设备定位，需浏览器授权。
-4. 横向滑动逐时预报查看后续时刻，点击日期展开温差等信息。星标按钮用于收藏和切换地点，设置中可切换摄氏、华氏、开尔文与风速单位。
-5. 在支持安装的浏览器里，使用「安装应用」或「添加到主屏幕」。iPhone 和 iPad 可在 Safari 的分享菜单中找到该选项。
+4. 在首页点选「24 小时预报」中的时刻，查看温度、昼夜光影和天气背景。可横向滑动选择后半天。点击「回到现在」、再点一次所选时刻或按 Esc 即可退出预览。跨过午夜时，最高温和最低温切换为次日的数值。
+5. 点击星球下方的太阳按钮开启「模拟日照」，旋转星球查看昼夜分界。再次点击恢复展示光照。拖动首页星球后松手会短暂滑行，精确选点窗口会在松手时停住。
+6. 点击日期展开温差等信息。星标按钮用于收藏和切换地点。设置中可切换摄氏、华氏、开尔文与风速单位。动态效果默认遵循系统的减少动态效果偏好，也可以选择「静态」关闭动画。
+7. 在支持安装的浏览器里，使用「安装应用」或「添加到主屏幕」。iPhone 和 iPad 可在 Safari 的分享菜单中找到该选项。
 
 ## 本地运行
 
@@ -63,14 +65,15 @@ npm run preview -- --port 4173 --strictPort
 - 地球使用 [Open-Meteo](https://open-meteo.com/) 的逐时、当前及七日网格预报，地名搜索采用其 [Geocoding API](https://open-meteo.com/en/docs/geocoding-api) 与 GeoNames 数据。天气数据遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。默认使用非商业开放接口，商业部署请核对服务条款。预报网格与所选坐标可能有距离。
 - 每 15 分钟尝试刷新地球天气。首次联网成功并完成资源缓存后，应用支持离线重开。离线优先使用同一位置近一小时内的最后一份已保存预报，其余情况显示「离线估算」。缓存只留一份地球预报。上次地点、偏好与收藏保存在当前浏览器，不会跨设备同步。天气查询会发送地球坐标，城市搜索会发送搜索词。
 - 地外数据均为教育演示。参数参考 [NASA 行星资料](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)，按纬度、日照和简化的周期变化估算，不代表当地探测器测量值。火星参考 [Mars24 公式](https://www.giss.nasa.gov/tools/mars24/help/algorithm.html) 计算当地平太阳时、火星日与季节，以 24 个火星小时为一天。其余地外天体采用 UTC，日照相位为近似值。水星和月球显示地表温度。巨行星使用 1 bar 参考气压层，风暴位置会漂移。
-- 经纬度采用东经为正的约定。点击经纬度由可见半球投影反算，地名仅作近似参考。星球相对尺寸、相机光照、静态云层和星空为视觉展示。
+- 经纬度采用东经为正的约定。点击经纬度由可见半球投影反算，地名仅作近似参考。默认光源随选中地点的太阳高度调整，并保留暗部细节。「模拟日照」以近似太阳直射点计算明暗面，地球采用平太阳时和季节赤纬，火星采用当地平太阳时与简化的黄经。其他天体的自转相位仅作示意。
+- 地球的云层、云影、海面反光和夜间灯光分层绘制。云纹随预报时刻平移，云图和夜灯贴图都不是实时观测。地表纹理的明暗梯度用于近似局部起伏。背景按天气类型变化，风速影响粒子和云雾运动。星球相对尺寸、星空、云海和远山属于视觉效果，远山不对应选中位置的实际地形。
 
 ## 资源来源
 
-- 星球贴图由 [Solar System Scope](https://www.solarsystemscope.com/textures/) 提供，通过 [astrabros 镜像](https://github.com/astrabros/solarsystem-textures) 获取，依据 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。应用调整了球面投影、颜色、光照和云层合成。星空和应用图标资源可通过 `node scripts/sky.mjs` 重新生成。
+- 星球贴图由 [Solar System Scope](https://www.solarsystemscope.com/textures/) 提供，通过 [astrabros 镜像](https://github.com/astrabros/solarsystem-textures) 和 [GemB1123 地球夜景镜像](https://github.com/GemB1123/gemb-planet-textures) 获取，依据 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。应用调整了球面投影、颜色、光照和云层合成。星空和应用图标资源可通过 `node scripts/sky.mjs` 重新生成。用 `node scripts/horizon.mjs` 可重新生成远山、雾气和云层纹理，日常编译使用已生成的静态资源。
 - 离线地名来自 [Natural Earth](https://www.naturalearthdata.com/) 公有领域数据。脚本 `scripts/geo.mjs` 用其 110m 国家与 50m 城市 GeoJSON 提取压缩坐标和中文名称。边界精度有限。
 - 界面图标采用 [Lucide](https://lucide.dev/)，拉丁字体采用 [Inter](https://rsms.me/inter/)。许可见 LICENSES 目录。
 
 ## 验证
 
-`npm test` 检查投影往返换算、日期变更线、极区、地名、时区、模型范围和单位。启动 4173 预览服务后，在另一个终端运行 `npm run test:ui` 和 `npm run test:offline`，使用 Playwright 验证桌面和手机视口及离线重开。默认浏览器为 /usr/bin/chromium，其他环境通过 CHROME_PATH 指定。APP_URL 可指定被测服务地址。联网用例需要能够访问 Open-Meteo。
+`npm test` 检查投影往返换算、日期变更线、极区、地名、时区、模型范围、日照方向、火星时刻和单位。启动 4173 预览服务后，在另一个终端运行 `npm run test:scene`、`npm run test:ui` 和 `npm run test:offline`，使用 Playwright 验证桌面和手机视口及离线重开。默认浏览器为 /usr/bin/chromium，其他环境通过 CHROME_PATH 指定。APP_URL 可指定被测服务地址。场景测试使用固定天气样本，覆盖雨雪、雷暴、日照、跨日预览和减少动态效果。其余两个浏览器用例需要能够访问 Open-Meteo。

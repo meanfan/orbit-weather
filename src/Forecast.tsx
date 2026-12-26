@@ -19,7 +19,7 @@ import { Globe } from './Globe'
 
 type PanelProps = { data: Forecast; units: Units; place: Place }
 const colors = ['#91affc', '#aaaaf0', '#c1addf', '#eba89a', '#ffad78', '#ffc17d']
-function Curve({ values, wind }: { values: number[]; wind: boolean }) {
+function Curve({ values, wind, selected }: { values: number[]; wind: boolean; selected: number }) {
   const min = Math.min(...values),
     max = Math.max(...values),
     range = Math.max(0.25, max - min)
@@ -73,12 +73,22 @@ function Curve({ values, wind }: { values: number[]; wind: boolean }) {
         <path d={d} fill="none" stroke="url(#line)" strokeWidth="2.1" vectorEffect="non-scaling-stroke" />
       </svg>
       {pts.map((p, i) => (
-        <i key={i} style={{ left: p.x / pts.length + '%', top: (p.y * 100) / 64 + '%', color: p.color }} />
+        <i
+          key={i}
+          className={selected === i ? 'selected' : ''}
+          style={{ left: p.x / pts.length + '%', top: (p.y * 100) / 64 + '%', color: p.color }}
+        />
       ))}
     </div>
   )
 }
-export function Hourly({ data, units, place }: PanelProps) {
+export function Hourly({
+  data,
+  units,
+  place,
+  selected,
+  onSelect,
+}: PanelProps & { selected: number; onSelect: (i: number) => void }) {
   const [wind, setWind] = useState(false)
   const [pos, setPos] = useState({ start: true, end: false })
   const track = useRef<HTMLDivElement>(null)
@@ -91,6 +101,11 @@ export function Hourly({ data, units, place }: PanelProps) {
     observer.observe(track.current!)
     return () => observer.disconnect()
   }, [])
+  const previous = useRef(selected)
+  useEffect(() => {
+    if (!selected && previous.current) track.current?.scrollTo({ left: 0 })
+    previous.current = selected
+  }, [selected])
   function scroll(dir: number) {
     const t = track.current!
     t.scrollBy({
@@ -137,8 +152,11 @@ export function Hourly({ data, units, place }: PanelProps) {
         <div className="timeline">
           <div className="hours">
             {hours.map((h, i) => (
-              <div
+              <button
+                type="button"
                 className="hour"
+                aria-pressed={i === selected}
+                onClick={() => onSelect(i === selected ? 0 : i)}
                 key={i}
                 title={
                   h.label +
@@ -153,9 +171,9 @@ export function Hourly({ data, units, place }: PanelProps) {
                 }
               >
                 <span>{h.label}</span>
-                <div aria-label={h.desc}>
+                <span aria-label={h.desc} role="img">
                   <Symbol sky={h.sky} size={32} />
-                </div>
+                </span>
                 <strong>
                   {wind ? (
                     <>
@@ -166,10 +184,10 @@ export function Hourly({ data, units, place }: PanelProps) {
                     temp(h.temp, units)
                   )}
                 </strong>
-              </div>
+              </button>
             ))}
           </div>
-          <Curve values={hours.map((h) => (wind ? h.wind : h.temp))} wind={wind} />
+          <Curve selected={selected} values={hours.map((h) => (wind ? h.wind : h.temp))} wind={wind} />
         </div>
       </div>
     </section>
@@ -268,7 +286,7 @@ function Dial({ angle, compass = false }: { angle: number; compass?: boolean }) 
     </svg>
   )
 }
-export function Metrics({ data, place, units }: PanelProps) {
+export function Metrics({ data, place, units, currentOnly }: PanelProps & { currentOnly: boolean }) {
   const planet = planets[place.body]
   const pressure = place.body === 'venus' ? data.pressure / 1000 : data.pressure
   const gauge =
@@ -286,7 +304,7 @@ export function Metrics({ data, place, units }: PanelProps) {
           <section className="card metric">
             <h2>
               <Wind />
-              风速
+              {currentOnly ? '当前风速' : '风速'}
             </h2>
             <div className="reading">
               {speed(data.wind, units)} <span>{units.speed}</span>
@@ -299,7 +317,7 @@ export function Metrics({ data, place, units }: PanelProps) {
           <section className="card metric">
             <h2>
               <Gauge />
-              气压
+              {currentOnly ? '当前气压' : '气压'}
             </h2>
             <div className="reading">
               {+pressure.toFixed(1)} <span>{place.body === 'venus' ? 'bar' : 'hPa'}</span>
@@ -314,7 +332,7 @@ export function Metrics({ data, place, units }: PanelProps) {
           <>
             <h2>
               <Droplets />
-              湿度
+              {currentOnly ? '当前湿度' : '湿度'}
             </h2>
             <div className="reading">
               {Math.round(data.humidity)} <span>%</span>

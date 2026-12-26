@@ -1,0 +1,444 @@
+.weather-world {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  width: 100vw;
+  left: calc(50% - 50vw);
+  pointer-events: none;
+  z-index: -2;
+  --px: 0px;
+  --py: 0px;
+}
+.weather-world > * {
+  position: absolute;
+  inset: 0;
+}
+.weather-world .high-sky {
+  inset: -140px -24px -340px;
+  background: url(/sky.webp) center top/cover no-repeat;
+  mask-image: linear-gradient(black 55%, transparent 99%);
+  transform: translate(calc(var(--px) * -0.55), calc(var(--py) * -0.55));
+  transition: transform 1.25s ease-out;
+}
+.high-sky::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #070a15a3 0%, #06091a80 30%, #0e132312 62%, #090e1d22);
+}
+.airlight {
+  inset: -110px 0 -240px;
+  background:
+    radial-gradient(ellipse 52% 42% at 61% 63%, var(--tint), transparent 83%),
+    radial-gradient(ellipse 66% 45% at 94% 24%, #2749918f, transparent 84%),
+    linear-gradient(0deg, transparent 5%, #3c376980 34%, transparent 91%);
+  mask-image: linear-gradient(black 62%, transparent 96%);
+  opacity: 0.33;
+  transition: opacity 0.7s;
+}
+.sunlit .airlight {
+  opacity: 0.54;
+}
+.mars .airlight {
+  background:
+    radial-gradient(ellipse 49% 18% at 57% 70%, #ffe1a5 0%, #ff9555 22%, #f1451b83 47%, transparent 95%),
+    radial-gradient(ellipse 74% 30% at 61% 63%, #a2352590, transparent 94%),
+    radial-gradient(ellipse 80% 55% at 80% 38%, #221a48ae, transparent 90%);
+  opacity: 0.66;
+}
+.mars.sunlit .airlight {
+  opacity: 1;
+}
+.weather-world .vapour {
+  inset: -120px -7% -170px;
+}
+.vapour div {
+  position: absolute;
+  inset: 0 -10%;
+  background: radial-gradient(ellipse at 59% 70%, #ffeac2, var(--tint) 20%, transparent 73%);
+  -webkit-mask: url(/maps/vapour.webp) center/100% 100%;
+  mask: url(/maps/vapour.webp) center/100% 100%;
+  will-change: transform;
+  opacity: var(--mist);
+  transition: opacity 0.65s;
+  animation: breeze var(--flow) ease-in-out infinite alternate;
+}
+.vapour div + div {
+  background: radial-gradient(ellipse at 38% 53%, #809ed7, transparent 72%);
+  transform: scaleX(-1);
+  opacity: calc(var(--mist) * 0.61);
+  animation: crosswind calc(var(--flow) * 1.32) ease-in-out infinite alternate;
+}
+.mars .vapour div:first-child {
+  top: 22%;
+  bottom: 13%;
+}
+.mars .vapour div + div {
+  opacity: calc(var(--mist) * 0.48);
+}
+.storm .vapour div + div,
+.rain .vapour div + div {
+  background: radial-gradient(ellipse, #a7b6dd, transparent 74%);
+}
+.distant-flash {
+  background: radial-gradient(ellipse at 81% 32%, #ebf6ff, #888aff6b 35%, transparent 66%);
+  opacity: 0;
+  animation: lightning 11s linear infinite;
+}
+.weather-world .ground {
+  inset: auto -26px -51%;
+  height: 111%;
+  background: url(/maps/horizon.webp) center top/100% 100% no-repeat;
+  mask-image: linear-gradient(black 48%, transparent 91%);
+  transform: translate(var(--px), var(--py));
+  transition:
+    transform 0.7s ease-out,
+    filter 0.8s;
+}
+.night-side .ground {
+  filter: brightness(0.83) saturate(1.08);
+}
+.moon .ground,
+.mercury .ground {
+  filter: grayscale(1) brightness(0.61);
+}
+.weather-world canvas {
+  width: 100%;
+  height: calc(100% + 150px);
+  top: -90px;
+}
+.mars .high-sky:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 73% 19% at 56% 65%, #f45b263f, #9f4a272d 50%, transparent 95%);
+}
+.weather-world::after {
+  content: '';
+  position: absolute;
+  inset: -90px 0 -175px;
+  background: radial-gradient(ellipse 44% 67% at 17% 46%, #070c19ac, #090e2059 52%, transparent 84%);
+}
+@keyframes lightning {
+  0%,
+  57%,
+  65%,
+  100% {
+    opacity: 0;
+  }
+  59% {
+    opacity: 0.32;
+  }
+  60% {
+    opacity: 0.085;
+  }
+  61% {
+    opacity: 0.21;
+  }
+}
+@keyframes breeze {
+  from {
+    transform: translateX(-6%) scaleY(1.03);
+  }
+  to {
+    transform: translateX(6%) scaleY(0.91);
+  }
+}
+@keyframes crosswind {
+  from {
+    transform: scaleX(-1) translateX(6%);
+  }
+  to {
+    transform: scaleX(-1) translateX(-6%) translateY(5%);
+  }
+}
+@media (max-width: 700px) {
+  .weather-world {
+    top: 0;
+    height: calc(min(63vw, 300px) + 62px);
+    bottom: auto;
+  }
+  .weather-world .high-sky {
+    background-position: 65% top;
+    inset: -90px -18px -275px;
+  }
+  .airlight {
+    inset: -90px 0 -140px;
+  }
+  .weather-world .ground {
+    inset: auto -7% -44%;
+    height: 95%;
+    background-size: 100% 85%;
+  }
+  .weather-world::after {
+    background: linear-gradient(transparent 46%, #080d1a2b 55%, #080d1bde 77%, transparent 99%);
+  }
+  .weather-world .vapour {
+    inset: -100px -40% -60px;
+  }
+}
+.app.still *,
+.app.still *::before,
+.app.still *::after {
+  animation: none !important;
+  transition: none !important;
+}
+.hourly {
+  background: linear-gradient(125deg, rgba(29, 32, 48, 0.74), rgba(18, 22, 34, 0.84));
+  border-color: #fff2;
+  box-shadow:
+    inset 0 1px 0 #ffffff08,
+    0 18px 60px #05091244;
+}
+.hour {
+  padding: 6px 0;
+  border-radius: 15px;
+  position: relative;
+  outline-offset: -2px;
+  isolation: isolate;
+}
+.hour:before {
+  content: '';
+  position: absolute;
+  inset: 0 5%;
+  z-index: -1;
+  border-radius: 13px;
+  transition: background 0.3s;
+}
+.hour[aria-pressed='true']:before {
+  background: linear-gradient(
+    color-mix(in srgb, var(--accent) 16%, transparent),
+    color-mix(in srgb, var(--accent) 3%, transparent)
+  );
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--accent) 28%, transparent);
+}
+@media (hover: hover) {
+  .hour:hover:before {
+    background-color: #ffffff12;
+  }
+}
+.scroller {
+  margin-top: 10px;
+}
+.meta .back-live {
+  border: 1px solid #ffffff26;
+  padding: 2px 10px;
+  font-size: 12px;
+  border-radius: 15px;
+  color: var(--accent);
+  background: #11152277;
+}
+.orbit-tools span {
+  color: #d5dae6;
+  text-shadow: 0 1px 6px #050919;
+}
+@media (max-width: 700px) {
+  .meta:has(.back-live) {
+    gap: 7px;
+    font-size: 11px;
+  }
+  .meta:has(.back-live) :is(span, button) {
+    gap: 4px;
+  }
+  .meta .back-live {
+    padding: 1px 7px;
+    font-size: 11px;
+  }
+  .planet-stage {
+    height: calc(min(63vw, 300px) + 57px);
+  }
+  .globe-area.hero {
+    --size: min(63vw, 300px);
+  }
+}
+.globe-area:not(.small) .atmosphere {
+  transform: rotate(calc(var(--azimuth) + 144deg));
+  opacity: var(--shine);
+  transition:
+    transform 0.64s,
+    opacity 0.5s;
+}
+.globe-area:not(.small) .sphere:before {
+  inset: 1%;
+  box-shadow:
+    0 0 100px 4px color-mix(in srgb, var(--accent) 21%, transparent),
+    0 18px 46px #04040c44;
+}
+.globe-area:not(.small).earth .atmosphere {
+  box-shadow:
+    -3px -3px 8px #86caff8a,
+    -6px -6px 35px #388dff8a,
+    -16px -12px 92px #0c75ff73;
+}
+.corona {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  transform: rotate(var(--azimuth));
+  opacity: var(--shine);
+  transition: transform 0.75s ease-out;
+}
+.corona i {
+  position: absolute;
+  inset: 50% auto auto 100%;
+  width: 76%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(calc(-1 * var(--azimuth)));
+  background: radial-gradient(
+    closest-side,
+    #fff 0%,
+    #fffcedeb 2%,
+    var(--accent) 6%,
+    color-mix(in srgb, var(--accent) 32%, transparent) 19%,
+    transparent 96%
+  );
+  animation: breathing 6s ease-in-out infinite alternate;
+}
+.corona i:after,
+.corona i:before {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  background: radial-gradient(ellipse closest-side, #fff, transparent);
+  transform: scale(0.82, 0.008);
+}
+.corona i:after {
+  transform: rotate(-36deg) scale(0.38, 0.009);
+}
+.solar-view .corona {
+  display: none;
+}
+@keyframes breathing {
+  from {
+    opacity: 0.84;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.sphere:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: 50%;
+  box-shadow: inset 0 0 2px 1px #fff2;
+}
+.tool-btn.daylight svg {
+  width: 19px;
+}
+.tool-btn.daylight[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: #0c0f1dd4;
+}
+@media (max-width: 700px) {
+  .orbit-tools .tool-btn.daylight {
+    left: 1px;
+  }
+  .orbit-tools .tool-btn:has(.lucide-crosshair) {
+    left: 39px;
+  }
+  .orbit-tools:has(.lucide-crosshair) span {
+    font-size: 10px;
+    margin-left: 21px;
+  }
+}
+@media (min-width: 701px) {
+  .weather-world .ground {
+    height: 78%;
+    bottom: -41%;
+    mask-image: linear-gradient(#000 24%, #000c 42%, transparent 74%);
+  }
+  .mars .airlight {
+    inset: -90px 0 -115px;
+  }
+  .weather-world .ground:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 22%, #070a15cc 66%);
+  }
+  .weather-world::after {
+    background: radial-gradient(ellipse 44% 67% at 17% 56%, #070c19bc, #090e2059 59%, transparent 91%);
+  }
+  .mars .vapour div:first-child {
+    background: radial-gradient(ellipse at 56% 61%, #ffebbc 1%, #ff925d 14%, #f063416b 40%, transparent 69%);
+  }
+}
+
+.weather-world .cloud-bank {
+  will-change: transform;
+  inset: auto -8% -16%;
+  height: 109%;
+  background: url(/maps/cumulus.webp) center bottom/100% 100% no-repeat;
+  animation: cloud-shift var(--flow) infinite ease-in-out alternate;
+  opacity: calc(var(--bank) * 0.74);
+  mask-image: linear-gradient(transparent 6%, #000b 42%, black 64%, transparent 98%);
+  transition: opacity 0.8s;
+}
+.storm .cloud-bank,
+.rain .cloud-bank {
+  height: 124%;
+  filter: brightness(0.71) saturate(1.55);
+}
+.night-side .cloud-bank {
+  opacity: calc(var(--bank) * 0.48);
+}
+@keyframes cloud-shift {
+  from {
+    transform: translateX(-4%);
+  }
+  to {
+    transform: translateX(4%) scaleY(0.91);
+  }
+}
+.sunlit .high-sky:before {
+  background: linear-gradient(110deg, #0a142de8 12%, #1640648a 50%, #528bd459 94%);
+}
+.mars.sunlit .high-sky:before {
+  background: linear-gradient(112deg, #0c1022d4 8%, #46233055 38%, #cd6e493d 60%, #49233656);
+}
+.mars.night-side .ground {
+  filter: brightness(0.74) saturate(0.77);
+}
+.mars.night-side .high-sky:after {
+  background: radial-gradient(ellipse 62% 37% at 73% 45%, #4e50c939, #2a319b24 55%, transparent 99%);
+}
+.mars.wind .vapour div:first-child {
+  opacity: 0.96;
+  filter: saturate(1.6);
+}
+.storm .high-sky,
+.rain .high-sky,
+.fog .high-sky {
+  opacity: 0.38;
+}
+.earth.storm .airlight,
+.earth.rain .airlight {
+  background: radial-gradient(ellipse 87% 76% at 65% 45%, #6480ccab, #41528a73, transparent);
+}
+.earth.snow .airlight {
+  background: radial-gradient(ellipse 87% 68% at 65% 48%, #bddbeb, #5c79aa85, transparent);
+}
+.weather-world.fog .vapour div + div {
+  background: radial-gradient(ellipse, #aec7dc, transparent 76%);
+  opacity: 0.99;
+}
+@media (max-width: 700px) {
+  .weather-world .cloud-bank {
+    inset: auto -16% -15%;
+    height: 91%;
+  }
+  .mars .airlight {
+    inset: -90px -95px -95px;
+  }
+  .weather-world .vapour div:first-child {
+    top: 15%;
+  }
+  .weather-world .ground {
+    mask-image: linear-gradient(#000 16%, transparent 69%);
+  }
+}

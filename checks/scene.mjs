@@ -1,0 +1,125 @@
+import { chromium } from 'playwright-core'
+import assert from 'node:assert/strict'
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
+  args: ['--no-sandbox'],
+})
+const errors = []
+const base = process.env.APP_URL || 'http://localhost:4173'
+const arr = Array.from({ length: 168 }, (_, i) =>
+  new Date(Date.UTC(2026, 2, 20, i)).toISOString().slice(0, 16),
+)
+const repeat = (n) => arr.map(() => n)
+const data = {
+  utc_offset_seconds: 0,
+  current: {
+    time: arr[11],
+    temperature_2m: 7,
+    weather_code: 61,
+    is_day: 1,
+    wind_speed_10m: 7,
+    wind_direction_10m: 50,
+    surface_pressure: 1002,
+    relative_humidity_2m: 77,
+  },
+  hourly: {
+    time: arr,
+    temperature_2m: arr.map((_, i) => (i === 12 ? -3 : 9)),
+    wind_speed_10m: repeat(3),
+    wind_direction_10m: repeat(80),
+    relative_humidity_2m: repeat(92),
+    surface_pressure: repeat(1010),
+    is_day: arr.map((_, i) => +(i % 24 >= 6 && i % 24 < 18)),
+    weather_code: arr.map((_, i) => (i === 12 ? 71 : i === 13 ? 95 : i === 14 ? 3 : 0)),
+  },
+  daily: {
+    time: arr.filter((_, i) => i % 24 === 0).map((x) => x.slice(0, 10)),
+    temperature_2m_min: [-4, ...Array(6).fill(6)],
+    temperature_2m_max: [11, ...Array(6).fill(16)],
+    wind_speed_10m_max: Array(7).fill(8),
+    weather_code: Array(7).fill(2),
+  },
+}
+async function scene(mobile) {
+  const page = await browser.newPage({
+    viewport: mobile ? { width: 390, height: 844 } : { width: 1366, height: 845 },
+    hasTouch: mobile,
+    isMobile: mobile,
+    serviceWorkers: 'block',
+  })
+  page.on('pageerror', (err) => errors.push(err.message))
+  page.setDefaultTimeout(12000)
+  await page.route('**/api/weather?*', (r) => r.fulfill({ json: data }))
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const click = (name) => button(name).click()
+  const snap = async (name) => {
+    if (!process.env.SNAPSHOTS) return
+    await page.waitForTimeout(850)
+    await page.mouse.move(0, 0)
+    await page.screenshot({ path: 'design/' + name + (mobile ? '-phone' : '-desktop') + '.png' })
+  }
+  const sphere = page.locator('.planet-stage canvas')
+  await page.goto(base)
+  await page.waitForFunction(() => document.querySelector('.planet-stage canvas')?.width > 300)
+  await snap('mars')
+  const coords = await page.locator('.coords').innerText()
+  const surface = () => sphere.evaluate((el) => el.toDataURL('image/jpeg', 0.3))
+  const before = await surface()
+  await click('模拟日照')
+  assert.notEqual(await surface(), before)
+  assert.equal(await page.locator('.coords').innerText(), coords)
+  await click('模拟日照')
+  await page.clock.setFixedTime(new Date('2026-03-20T11:05:00Z'))
+  await click('切换星球')
+  await click('地球')
+  await click('查看天气')
+  await page.locator('.weather-world.earth.rain').waitFor()
+  await snap('rain')
+  const select = (i) => page.locator('.hour').nth(i).click()
+  await select(1)
+  await page.locator('.weather-world.snow').waitFor()
+  assert.equal(await page.locator('.temperature span').innerText(), '-3')
+  assert.equal(await page.locator('.curve i.selected').count(), 1)
+  assert.match(await page.locator('.metrics').innerText(), /1010/)
+  assert.match(await page.locator('.metrics').innerText(), /92/)
+  await snap('snow')
+  await select(2)
+  await page.locator('.weather-world.storm').waitFor()
+  await snap('storm')
+  await select(13)
+  await page.locator('.weather-world.night').waitFor()
+  assert.match(await page.locator('.meta').innerText(), /明天 00:00/)
+  assert.match(await page.locator('.conditions p').innerText(), /16°/)
+  await click('回到现在')
+  await page.locator('.weather-world.rain').waitFor()
+  await click('设置')
+  await click('静态')
+  await click('关闭')
+  await page.reload()
+  await page.locator('.app.still .weather-world').waitFor()
+  assert.equal(
+    await page
+      .locator('.vapour div')
+      .first()
+      .evaluate((el) => getComputedStyle(el).animationName),
+    'none',
+  )
+  await click('设置')
+  await click('跟随系统')
+  await click('关闭')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.locator('.app.still').waitFor()
+  assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth), true)
+  await page.close()
+  console.log(
+    mobile ? 'mobile' : 'desktop',
+    'solar illumination, hourly effects, midnight, reset and reduced motion passed',
+  )
+}
+try {
+  await scene(false)
+  await scene(true)
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+}

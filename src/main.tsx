@@ -8,7 +8,9 @@ import { Popup, type Modal } from './Popup'
 import { planets, initial, formatCoords, key, type Place } from './planets'
 import { temp, clock, type Units } from './weather'
 import { useStored, useWeather } from './useWeather'
+import { Atmosphere } from './Atmosphere'
 import './style.css'
+import './scene.css'
 
 function App() {
   const [place, setPlace] = useStored('place', initial)
@@ -16,13 +18,36 @@ function App() {
   const [units, setUnits] = useStored<Units>('units', { temp: '°C', speed: 'm/s' })
   const [modal, setModal] = useState<Modal>(null)
   const [revision, setRevision] = useState(0)
+  const [motion, setMotion] = useStored('motion', true)
+  const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
+  useEffect(() => {
+    const mq = matchMedia('(prefers-reduced-motion: reduce)')
+    const update = () => setReduced(mq.matches)
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+  const animate = motion && !reduced
+  const [preview, setPreview] = useState(0)
   const { data, retry } = useWeather(place)
   const { body } = place
   const planet = planets[body]
   const favorite = favorites.some((f) => key(f) === key(place))
   const props = { data, place, units }
-  function choose(p: Place) {
+  const selected = Math.max(
+    0,
+    data.hours.findIndex((h, i) => i > 0 && Math.abs(h.time - preview) < 1000),
+  )
+  const hour = data.hours[selected]
+  const day = data.days[hour.tomorrow ? 1 : 0]
+  function selectHour(i: number) {
+    setPreview(i ? data.hours[i].time : 0)
+  }
+  function pick(p: Place) {
+    setPreview(0)
     setPlace(p)
+  }
+  function choose(p: Place) {
+    pick(p)
     setRevision((n) => n + 1)
     setModal(null)
     window.scrollTo({ top: 0 })
@@ -35,6 +60,7 @@ function App() {
   }, [place, planet])
   useEffect(() => {
     function keyboard(e: KeyboardEvent) {
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setPreview(0)
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
         setModal({ type: 'planets' })
@@ -50,10 +76,9 @@ function App() {
     offline: '离线估算',
     cache: '缓存预报',
   }[data.source]
-  const summary = temp(data.temp, units)
+  const summary = temp(hour.temp, units)
   return (
-    <div className="app" style={{ '--accent': planet.color } as CSSProperties}>
-      <div className="sky-bg" />
+    <div className={animate ? 'app' : 'app still'} style={{ '--accent': planet.color } as CSSProperties}>
       <header className="shell">
         <div className="brand">
           <img src="/mark.svg" width="42" height="42" alt="" />
@@ -89,6 +114,13 @@ function App() {
       </header>
       <main className="shell">
         <section className="hero">
+          <Atmosphere
+            body={body}
+            sky={hour.sky}
+            day={hour.day}
+            wind={hour.wind}
+            animate={animate && !modal}
+          />
           <div className="overview">
             <h1>
               {planet.name}
@@ -115,21 +147,28 @@ function App() {
               </div>
               <div className="conditions">
                 <div>
-                  <Symbol sky={data.sky} size={44} />
-                  {data.desc}
+                  <Symbol sky={hour.sky} size={44} />
+                  {hour.desc}
                 </div>
                 <p>
-                  最高 {temp(data.days[0].high, units)}
+                  最高 {temp(day.high, units)}
                   <span />
-                  最低 {temp(data.days[0].low, units)}
+                  最低 {temp(day.low, units)}
                 </p>
               </div>
             </div>
             <div className="meta">
               <span>
                 <Clock3 size={16} />
-                {data.timeLabel} {clock(data.hour)}
+                {selected
+                  ? (hour.tomorrow ? '明天 ' : '今天 ') + hour.label
+                  : data.timeLabel + ' ' + clock(data.hour)}
               </span>
+              {selected > 0 && (
+                <button className="back-live" onClick={() => selectHour(0)}>
+                  回到现在
+                </button>
+              )}
               <b />
               <button onClick={() => setModal({ type: 'about' })} title="数据来源与计算方式">
                 <i className={data.source} />
@@ -153,13 +192,24 @@ function App() {
                 <circle cx="221" cy="293.6" r="3" fill="#fff" opacity=".8" />
               </svg>
             </div>
-            <Globe key={body + revision} place={place} onPick={setPlace} onExpand={openMap} />
+            <Globe
+              key={body + revision}
+              place={place}
+              onPick={pick}
+              onExpand={openMap}
+              time={hour.time}
+              animate={animate && !modal}
+            />
           </div>
         </section>
-        <Hourly key={key(place)} {...props} />
+        <Hourly key={key(place)} {...props} selected={selected} onSelect={selectHour} />
         <div className="lower">
           <Week key={key(place)} {...props} />
-          <Metrics {...props} />
+          <Metrics
+            {...props}
+            currentOnly={!!selected && hour.pressure == null}
+            data={selected && hour.pressure != null ? { ...data, ...hour } : data}
+          />
         </div>
         <footer>
           <span>
@@ -174,7 +224,20 @@ function App() {
       </main>
       {modal && (
         <Popup
-          {...{ modal, setModal, place, choose, units, setUnits, favorites, setFavorites, data, retry }}
+          {...{
+            modal,
+            setModal,
+            place,
+            choose,
+            units,
+            setUnits,
+            motion,
+            setMotion,
+            favorites,
+            setFavorites,
+            data,
+            retry,
+          }}
         />
       )}
     </div>

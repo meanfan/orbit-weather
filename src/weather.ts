@@ -1,10 +1,19 @@
 import { meteo, weatherURL } from './meteo'
-import { clamp, planets, radians as rad, wrap, type Place } from './planets'
+import { clamp, planets, radians as rad, wrap, type Place, type Body } from './planets'
 
 export type Sky =
   'sun' | 'night' | 'dust' | 'haze' | 'cloud' | 'partly' | 'few' | 'storm' | 'rain' | 'snow' | 'wind' | 'fog'
 export type Reading = { temp: number; wind: number; sky: Sky; desc: string }
-export type Hour = Reading & { label: string }
+export type Hour = Reading & {
+  label: string
+  day: boolean
+  time: number
+  tomorrow: boolean
+  pressure?: number
+  solar?: number
+  direction?: number
+  humidity?: number
+}
 export type Day = { label: string; low: number; high: number; sky: Sky; desc: string; wind: number }
 export type Forecast = Reading & {
   hour: number
@@ -48,6 +57,34 @@ const giants = {
   neptune: [-201, 285],
 } as const
 
+// East-positive subsolar longitude and seasonal declination. Other bodies use
+// the same approximate solar phase as their temperature model.
+export function sunlight(body: Body, now: number) {
+  const date = now / 86400000 - 10957.5
+  const info = planets[body]
+  const phase =
+    body === 'moon'
+      ? ((date - 5.26) * 360) / 29.53059 + 180
+      : body === 'mercury'
+        ? ((date - 42) * 24 * 360) / info.solarHours
+        : body === 'mars'
+          ? marsSol(now, 0) * 360 - 180
+          : body === 'earth'
+            ? (now / HOUR) * 15 - 180
+            : (date * 24 * 360) / info.solarHours
+  const meanAnomaly = (19.387 + 0.52402075 * date) * rad
+  const ls =
+    (270.3863 + 0.5240384 * date + 10.691 * Math.sin(meanAnomaly) + 0.623 * Math.sin(2 * meanAnomaly)) * rad
+  const dec =
+    body === 'mars'
+      ? Math.asin(0.425 * Math.sin(ls))
+      : body === 'earth'
+        ? 0.409 * Math.sin(((date - 79) * Math.PI * 2) / 365.25)
+        : 0
+
+  return { lat: dec / rad, lon: 180 - wrap(phase + 180), ls, meanAnomaly }
+}
+
 export function model(place: Place, now: number): Forecast {
   const { body, lat, lon } = place,
     info = planets[body]
@@ -61,23 +98,11 @@ export function model(place: Place, now: number): Forecast {
   const epoch = now / 86400000 - 10957.5
   function sample(offset: number) {
     const date = epoch + (offset * (body === 'mars' ? 1.0274912517 : 1)) / 24
-    const hourAngle =
-      body === 'moon'
-        ? ((date - 5.26) * 360) / 29.53059 + 180 + lon
-        : body === 'mercury'
-          ? ((date - 42) * 24 * 360) / info.solarHours + lon
-          : body === 'mars' || body === 'earth'
-            ? (hour + offset - 12) * 15
-            : lon + (date * 24 * 360) / info.solarHours
-    const meanAnomaly = (19.387 + 0.52402075 * date) * rad
-    const ls =
-      (270.3863 + 0.5240384 * date + 10.691 * Math.sin(meanAnomaly) + 0.623 * Math.sin(2 * meanAnomaly)) * rad
-    const dec =
-      body === 'mars'
-        ? Math.asin(0.425 * Math.sin(ls))
-        : body === 'earth'
-          ? 0.409 * Math.sin(((date - 79) * Math.PI * 2) / 365.25)
-          : 0
+    const time = now + offset * HOUR * (body === 'mars' ? 1.0274912517 : 1)
+    const sunPosition = sunlight(body, time)
+    const { ls, meanAnomaly } = sunPosition
+    const dec = sunPosition.lat * rad
+    const hourAngle = wrap(lon - sunPosition.lon + 180) - 180
     const exposure = Math.cos(latR) * Math.cos(dec)
     const season = Math.sin(latR) * Math.sin(dec)
     const sun = clamp(Math.cos(hourAngle * rad) * exposure + season, 0, 1)
@@ -155,12 +180,23 @@ export function model(place: Place, now: number): Forecast {
       sky = wave > 1 ? 'storm' : wave < -0.3 ? 'cloud' : 'wind'
       desc = sky === 'storm' ? '强对流' : sky === 'cloud' ? '云带覆盖' : '强风'
     }
-    return { temp, wind, pressure, sky, desc, solar }
+    return {
+      temp,
+      wind,
+      pressure,
+      sky,
+      desc,
+      solar,
+      day,
+      time,
+      direction: wrap(lon + Math.sin(time / HOUR / 12) * 56 + lat * 3.15 + 180),
+    }
   }
   const current = sample(0),
     fullHour = hour % 1
   const hours = Array.from({ length: 24 }, (_, i) => ({
     ...sample(i === 0 ? 0 : i - fullHour),
+    tomorrow: Math.floor(hour) + i >= 24,
     label: i === 0 ? '现在' : clock(Math.floor(hour) + i),
   }))
   const days = Array.from({ length: 7 }, (_, i) => {
@@ -193,7 +229,6 @@ export function model(place: Place, now: number): Forecast {
     source: body === 'earth' ? 'offline' : 'model',
     stamp: now,
     timeLabel: body === 'mars' ? '火星时' : body === 'earth' ? '估算区时' : 'UTC',
-    direction: wrap(lon + Math.sin(t / 12) * 56 + lat * 3.15 + 180),
   }
 }
 
@@ -212,6 +247,9 @@ type EarthSeries = {
   wind_speed_10m: number[]
   weather_code: number[]
   is_day: number[]
+  wind_direction_10m?: number[]
+  surface_pressure?: number[]
+  relative_humidity_2m?: number[]
 }
 type EarthData = {
   utc_offset_seconds: number
@@ -240,24 +278,34 @@ export function parseEarth(data: EarthData, now: number): Forecast {
   if (index < 0 || !Number.isFinite(c.temperature_2m) || h.time.length < index + 24 || d.time.length < 7)
     throw Error('缺少预报')
   const current = { temp: c.temperature_2m, wind: c.wind_speed_10m, ...conditions(c.weather_code, c.is_day) }
-  const hours: Hour[] = [{ ...current, label: '现在' }]
+  const hours: Hour[] = [{ ...current, label: '现在', time: now, tomorrow: false, day: !!c.is_day }]
   for (let i = index + 1; i < index + 24; i++)
     hours.push({
       label: h.time[i].slice(11, 16),
+      tomorrow: h.time[i].slice(0, 10) !== c.time.slice(0, 10),
+      time: Date.parse(h.time[i] + 'Z') - data.utc_offset_seconds * 1000,
+      day: !!h.is_day[i],
       temp: h.temperature_2m[i],
       wind: h.wind_speed_10m[i],
+      ...(h.surface_pressure?.[i] != null &&
+      h.relative_humidity_2m?.[i] != null &&
+      h.wind_direction_10m?.[i] != null
+        ? {
+            pressure: h.surface_pressure[i],
+            direction: h.wind_direction_10m[i],
+            humidity: h.relative_humidity_2m[i],
+          }
+        : {}),
       ...conditions(h.weather_code[i], h.is_day[i]),
     })
   const start = new Date(d.time[0]).getUTCDay()
-  const days = d.time
-    .slice(0, 7)
-    .map((_, i) => ({
-      label: dailyLabel(start, i),
-      low: d.temperature_2m_min[i],
-      high: d.temperature_2m_max[i],
-      wind: d.wind_speed_10m_max[i],
-      ...conditions(d.weather_code[i], 1),
-    }))
+  const days = d.time.slice(0, 7).map((_, i) => ({
+    label: dailyLabel(start, i),
+    low: d.temperature_2m_min[i],
+    high: d.temperature_2m_max[i],
+    wind: d.wind_speed_10m_max[i],
+    ...conditions(d.weather_code[i], 1),
+  }))
   return {
     ...current,
     hours,

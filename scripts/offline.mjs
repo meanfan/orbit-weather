@@ -8,7 +8,7 @@ writeFileSync(
   `
 const cacheName='orbit-weather-${Date.now()}'
 const files=${JSON.stringify(files)}
-self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(files))))
+self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(files)).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   const old=(await caches.keys()).filter(n=>n.startsWith('orbit-weather-')&&n!==cacheName)
   await Promise.all(old.map(n=>caches.delete(n)))

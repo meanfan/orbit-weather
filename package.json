@@ -9,6 +9,7 @@
     "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
     "test": "tsx --test checks/*.test.ts",
     "test:ui": "node checks/flow.mjs",
+    "test:scene": "node checks/scene.mjs",
     "test:offline": "node checks/offline.mjs",
     "build:native": "tsc --noEmit && vite build --mode native --outDir native-dist",
     "sync:android": "npm run build:native && cap sync android",

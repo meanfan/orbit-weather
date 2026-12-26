@@ -28,6 +28,15 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Check globe lighting and weather previews
+        env:
+          APP_URL: http://127.0.0.1:4173
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "$APP_URL/" > /dev/null
+          CHROME_PATH="$(command -v google-chrome)" npm run test:scene
 
   package:
     name: ${{ matrix.format }} · ${{ matrix.platform }}

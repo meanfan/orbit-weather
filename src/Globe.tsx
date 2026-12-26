@@ -1,11 +1,21 @@
-import { useEffect, useRef, useState, type PointerEvent, type CSSProperties } from 'react'
-import { Crosshair, Rotate3D, Maximize2, MapPin } from 'lucide-react'
+import {
+  useMemo,
+  useLayoutEffect,
+  useEffect,
+  useRef,
+  useState,
+  type PointerEvent,
+  type CSSProperties,
+} from 'react'
+import { SunMedium, Crosshair, Rotate3D, Maximize2, MapPin } from 'lucide-react'
 import { clamp, identify, planets, wrap, type Place } from './planets'
 import { project, pick, type View } from './projection'
-import { texture, renderGlobe } from './renderer'
+import { texture, renderGlobe, lighting } from './renderer'
 
 type Props = {
   place: Place
+  time?: number
+  animate?: boolean
   mode?: 'small' | 'hero' | 'map'
   onPick?: (p: Place) => void
   onExpand?: () => void
@@ -49,10 +59,17 @@ function Rings({ view, front }: { view: View; front?: boolean }) {
   )
 }
 
-export function Globe({ place, mode = 'hero', onPick, onExpand }: Props) {
+export function Globe({ place, mode = 'hero', onPick, onExpand, time, animate = false }: Props) {
   const { body } = place,
     mini = mode === 'small'
   const [view, setView] = useState(() => initialView(place, mode))
+  const [solar, setSolar] = useState(false)
+  // Once per minute is sufficient to track the terminator.
+  const minute = time ? Math.floor(time / 60000) * 60000 : undefined
+  const sun = useMemo(() => lighting(place, view, minute, solar), [place, view, minute, solar])
+  const [image, setImage] = useState<Awaited<ReturnType<typeof texture>>>()
+  const velocity = useRef({ x: 0, y: 0, t: 0 })
+  const glide = useRef(0)
   const [moving, setMoving] = useState(false)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -66,36 +83,65 @@ export function Globe({ place, mode = 'hero', onPick, onExpand }: Props) {
   const crowded = Math.abs(dot.x) > 0.48
 
   useEffect(() => {
+    if (!animate) {
+      cancelAnimationFrame(glide.current)
+      if (!drag.current) setMoving(false)
+    }
+    return () => cancelAnimationFrame(glide.current)
+  }, [animate])
+  useEffect(() => {
     const observer = new ResizeObserver(([e]) => setSize(Math.round(e.contentRect.width)))
     observer.observe(canvas.current!)
     return () => observer.disconnect()
   }, [])
   useEffect(() => {
-    if (!size) return
-    let disposed = false,
-      frame = 0
-    texture(body)
+    let disposed = false
+    texture(body, mini)
       .then((img) => {
-        if (disposed) return
-        frame = requestAnimationFrame(() => {
-          if (!canvas.current) return
-          const dim = moving
-            ? Math.min(320, size)
-            : Math.min(940, Math.ceil(size * Math.max(1.6, devicePixelRatio)))
-          renderGlobe(canvas.current, dim, img, body, view)
-        })
+        if (!disposed) setImage(img)
       })
       .catch(() => {
         if (!disposed) setFailed(true)
       })
     return () => {
       disposed = true
-      cancelAnimationFrame(frame)
     }
-  }, [body, view, moving, size, attempt])
+  }, [body, attempt, mini])
 
+  useLayoutEffect(() => {
+    if (!size || !image || !canvas.current) return
+    const dim = moving
+      ? Math.min(295, size)
+      : Math.min(960, Math.ceil(size * Math.max(1.8, devicePixelRatio)))
+    renderGlobe(canvas.current, dim, image, body, view, sun)
+  }, [image, size, view, moving, body, sun])
+
+  function flyTo(dest: View, duration: number) {
+    cancelAnimationFrame(glide.current)
+    if (!animate) {
+      setView(dest)
+      setMoving(false)
+      return
+    }
+    const start = performance.now()
+    const delta = wrap(dest.lon - view.lon + 180) - 180
+    setMoving(true)
+    function step(now: number) {
+      const f = 1 - Math.pow(1 - clamp((now - start) / duration, 0, 1), 3)
+      setView({
+        lon: wrap(view.lon + delta * f + 180) - 180,
+        lat: view.lat + (dest.lat - view.lat) * f,
+        tilt: view.tilt,
+      })
+      if (f < 1) glide.current = requestAnimationFrame(step)
+      else setMoving(false)
+    }
+    glide.current = requestAnimationFrame(step)
+  }
   function begin(event: PointerEvent<HTMLCanvasElement>) {
     if (!event.isPrimary || event.button !== 0 || mini) return
+    cancelAnimationFrame(glide.current)
+    velocity.current = { x: 0, y: 0, t: event.timeStamp }
     event.currentTarget.setPointerCapture(event.pointerId)
     drag.current = { startX: event.clientX, startY: event.clientY, view, id: event.pointerId, dragged: false }
   }
@@ -109,18 +155,30 @@ export function Globe({ place, mode = 'hero', onPick, onExpand }: Props) {
     setMoving(true)
     const a = (view.tilt * Math.PI) / 180
     const scale = 150 / event.currentTarget.getBoundingClientRect().width
-    setView({
+    const next = {
       tilt: view.tilt,
       lon: wrap(d.view.lon - (x * Math.cos(a) - y * Math.sin(a)) * scale + 180) - 180,
       lat: clamp(d.view.lat + (y * Math.cos(a) + x * Math.sin(a)) * scale, -90, 90),
-    })
+    }
+    const v = velocity.current,
+      dt = Math.max(10, event.timeStamp - v.t)
+    v.x = clamp((wrap(next.lon - view.lon + 180) - 180) / dt, -0.46, 0.46)
+    v.y = clamp((next.lat - view.lat) / dt, -0.28, 0.28)
+    v.t = event.timeStamp
+    setView(next)
   }
   function end(event: PointerEvent<HTMLCanvasElement>) {
     const d = drag.current
     if (!d || d.id !== event.pointerId) return
     setMoving(false)
     drag.current = null
-    if (d.dragged || event.type !== 'pointerup') return
+    if (event.type !== 'pointerup') return
+    if (d.dragged) {
+      const v = velocity.current
+      if (animate && event.timeStamp - v.t < 75 && Math.hypot(v.x, v.y) > 0.045)
+        flyTo({ lon: view.lon + v.x * 96, lat: clamp(view.lat + v.y * 96, -90, 90), tilt: view.tilt }, 320)
+      return
+    }
     const box = event.currentTarget.getBoundingClientRect()
     const p = pick(
       ((event.clientX - box.left) * 2) / box.width - 1,
@@ -131,7 +189,15 @@ export function Globe({ place, mode = 'hero', onPick, onExpand }: Props) {
   }
 
   return (
-    <div className={'globe-area ' + mode + ' ' + body}>
+    <div
+      className={'globe-area ' + mode + ' ' + body + (solar ? ' solar-view' : '')}
+      style={
+        {
+          '--azimuth': (Math.atan2(-sun.y, sun.x) * 180) / Math.PI + 'deg',
+          '--shine': Math.min(1, Math.sqrt(sun.x * sun.x + sun.y * sun.y) * 1.35),
+        } as CSSProperties
+      }
+    >
       <div
         className="sphere"
         style={
@@ -147,6 +213,11 @@ export function Globe({ place, mode = 'hero', onPick, onExpand }: Props) {
       >
         {body === 'saturn' && <Rings view={view} />}
         <div className="atmosphere" />
+        {mode === 'hero' && (
+          <div className="corona" aria-hidden="true">
+            <i />
+          </div>
+        )}
         <canvas
           ref={canvas}
           aria-hidden={mini}
@@ -193,16 +264,27 @@ export function Globe({ place, mode = 'hero', onPick, onExpand }: Props) {
         <div className="orbit-tools">
           <span>
             <Rotate3D size={16} />
-            拖动旋转 · 点击选点
+            {solar ? '模拟日照 · 拖动旋转' : '拖动旋转 · 点击选点'}
           </span>
           {(dot.z < 0.45 || moving) && (
             <button
               aria-label="回到选中位置"
               title="回到选中位置"
               className="tool-btn"
-              onClick={() => setView(initialView(place, mode))}
+              onClick={() => flyTo(initialView(place, mode), 520)}
             >
               <Crosshair />
+            </button>
+          )}
+          {mode === 'hero' && (
+            <button
+              className="tool-btn daylight"
+              title={solar ? '恢复展示光照' : '按所选时间模拟日照'}
+              aria-label="模拟日照"
+              aria-pressed={solar}
+              onClick={() => setSolar(!solar)}
+            >
+              <SunMedium />
             </button>
           )}
           {onExpand && (

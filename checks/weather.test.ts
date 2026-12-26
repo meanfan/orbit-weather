@@ -96,6 +96,9 @@ test('weather mapping uses local midnight, weather codes and local timezone', ()
   assert.equal(clock(data.hour), '23:38')
   assert.equal(data.hours[1].label, '00:00')
   assert.equal(data.hours[1].desc, '降雪')
+  assert.equal(data.hours[1].time, Date.UTC(2025, 3, 1, 16))
+  assert.equal(data.hours[1].tomorrow, true)
+  assert.equal(data.hours[1].day, false)
   assert.equal(data.sky, 'night')
   assert.equal(data.days[2].label, '周四')
   assert.equal(data.days[2].sky, 'storm')
@@ -106,4 +109,27 @@ test('temperature and wind units follow preferences', () => {
   assert.equal(temp(0, { temp: '°F', speed: 'm/s' }), '32°')
   assert.equal(temp(-273.15, { temp: 'K', speed: 'km/h' }), '0 K')
   assert.equal(speed(10, { temp: '°C', speed: 'km/h' }), 36)
+})
+
+test('illumination at the selected point agrees with modeled day and night, even after rotation', async () => {
+  const { lighting } = await import('../src/renderer')
+  const time = Date.UTC(2026, 10, 25, 4, 36)
+  for (const body of bodies) {
+    const place = sites(body)[0]
+    const view = { lon: 171, lat: -42, tilt: 12 }
+    const p = project(place, view)
+    for (const hour of model(place, time).hours) {
+      const sun = lighting(place, view, hour.time, true)
+      assert.ok(Math.abs(Math.hypot(sun.x, sun.y, sun.z) - 1) < 1e-7)
+      assert.equal(sun.x * p.x + sun.y * p.y + sun.z * p.z > 0, hour.day)
+    }
+  }
+})
+test('the same Mars forecast slot stays fixed across refreshes and uses Martian hours', () => {
+  const now = Date.UTC(2026, 11, 23, 15, 28)
+  const a = model(initial, now).hours,
+    b = model(initial, now + 15000).hours
+  assert.ok(Math.abs(a[3].time - b[3].time) < 2)
+  assert.ok(Math.abs(a[3].time - a[2].time - 3600000 * 1.0274912517) < 2)
+  assert.equal(a.find((h) => h.label === '00:00')?.tomorrow, true)
 })

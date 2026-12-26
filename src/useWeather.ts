@@ -61,7 +61,12 @@ export function useWeather(place: Place) {
       .catch(() => {
         if (ignore) return
         const last = load<Snapshot | null>('last-weather', null)
-        if (last && last.id === id && Date.now() - last.at < 3600000)
+        if (
+          last &&
+          last.id === id &&
+          Number.isFinite(last.data.hours[0]?.time) &&
+          Date.now() - last.at < 3600000
+        )
           update({ ...last.data, source: 'cache' }, last.at)
         else update(model(place, Date.now()))
       })

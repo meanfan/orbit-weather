@@ -27,6 +27,8 @@ type Props = {
   setModal: (m: Modal) => void
   place: Place
   choose: (p: Place) => void
+  motion: boolean
+  setMotion: (m: boolean) => void
   units: Units
   setUnits: (u: Units) => void
   favorites: Place[]
@@ -486,7 +488,7 @@ function Favorites({ place, choose, favorites, setFavorites }: Props) {
     </>
   )
 }
-function SettingsPage({ units, setUnits, setModal }: Props) {
+function SettingsPage({ units, setUnits, setModal, motion, setMotion }: Props) {
   return (
     <>
       {(['temp', 'speed'] as const).map((field) => (
@@ -505,6 +507,17 @@ function SettingsPage({ units, setUnits, setModal }: Props) {
           </div>
         </div>
       ))}
+      <div className="pref">
+        动态效果
+        <div className="tabs">
+          <button aria-pressed={motion} onClick={() => setMotion(true)}>
+            跟随系统
+          </button>
+          <button aria-pressed={!motion} onClick={() => setMotion(false)}>
+            静态
+          </button>
+        </div>
+      </div>
       <button className="pref" onClick={() => setModal({ type: 'about' })}>
         <Info size={17} />
         数据来源与说明
@@ -563,9 +576,10 @@ function Sources({ data, place, retry }: Props) {
         的当地平太阳时。一个火星日分成 24 个火星小时，Sol 为火星日编号。其余地外天体以 UTC
         和地球小时计时，日照相位为近似值。
       </p>
+      <p>木星、土星、天王星与海王星取 1 bar 参考气压层，云带与风暴会漂移。月球和水星显示地表温度。</p>
+      <h3>光影与天气场景</h3>
       <p>
-        木星、土星、天王星与海王星取 1 bar
-        参考气压层，云带与风暴会漂移。月球和水星显示地表温度。球面光照为便于选点而固定，图中云层为静态贴图。
+        点选逐时预报可以预览天气。默认光照保留地表细节，点击球面下方的太阳按钮可按所选时刻近似显示昼夜分界。地球和火星考虑季节变化，其他星球的相位仅供演示。球面云层、城市灯光和背景地貌均为示意，不能用于判断实时云图或地形。
       </p>
       <h3>地图与隐私</h3>
       <p>
