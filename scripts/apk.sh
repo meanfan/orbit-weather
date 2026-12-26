@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Run after :app:assembleRelease. Long-lived signing credentials are optional.
+set -euo pipefail
+umask 077
+tools="${ANDROID_HOME:?Set ANDROID_HOME}/build-tools/35.0.0"
+source_apk=android/app/build/outputs/apk/release/app-release-unsigned.apk
+work="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/orbit-apk.XXXXXXXX")"
+trap 'rm -rf -- "$work"' EXIT
+mkdir -p release
+if [[ -n "${ANDROID_KEYSTORE_BASE64:-}" ]]; then
+  : "${ANDROID_KEY_ALIAS:?}" "${ANDROID_KEYSTORE_PASSWORD:?}" "${ANDROID_KEY_PASSWORD:?}"
+  printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$work/key"
+  kind=signed
+elif [[ -n "${ANDROID_KEY_ALIAS:-}${ANDROID_KEYSTORE_PASSWORD:-}${ANDROID_KEY_PASSWORD:-}" ]]; then
+  echo 'Android signing configuration is incomplete' >&2
+  exit 1
+else
+  kind=test
+  export ANDROID_KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
+  export ANDROID_KEY_PASSWORD="$ANDROID_KEYSTORE_PASSWORD"
+  ANDROID_KEY_ALIAS=orbit-test
+  keytool -genkeypair -noprompt -alias "$ANDROID_KEY_ALIAS" -keystore "$work/key" \
+    -keyalg RSA -keysize 3072 -validity 3650 -dname "CN=Orbit Weather Test" \
+    -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEY_PASSWORD
+fi
+out="release/OrbitWeather-android-$kind.apk"
+"$tools/zipalign" -P 16 -f 4 "$source_apk" "$work/aligned.apk"
+"$tools/apksigner" sign --ks "$work/key" --ks-key-alias "$ANDROID_KEY_ALIAS" \
+  --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEY_PASSWORD \
+  --out "$out" "$work/aligned.apk"
+"$tools/apksigner" verify --verbose --print-certs "$out"
+"$tools/zipalign" -c -P 16 4 "$out"
+unzip -tq "$out" assets/public/index.html assets/public/maps/mars.jpg

@@ -1,0 +1,581 @@
+import { meteo, geocodeURL } from './meteo'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  ArrowLeft,
+  Check,
+  ChevronRight,
+  Crosshair,
+  Info,
+  LocateFixed,
+  Minus,
+  Plus,
+  RefreshCw,
+  Search,
+  Star,
+  Trash2,
+  X,
+} from 'lucide-react'
+import { Globe } from './Globe'
+import { bodies, formatCoords, identify, key, planets, sites, type Body, type Place } from './planets'
+import type { Forecast, Units } from './weather'
+import './popup.css'
+
+export type Modal =
+  { type: 'planets' | 'favorites' | 'settings' | 'about' } | { type: 'map'; point: Place } | null
+type Props = {
+  modal: NonNullable<Modal>
+  setModal: (m: Modal) => void
+  place: Place
+  choose: (p: Place) => void
+  units: Units
+  setUnits: (u: Units) => void
+  favorites: Place[]
+  setFavorites: (s: Place[]) => void
+  data: Forecast
+  retry: () => void
+}
+
+const labels = {
+  planets: '切换星球',
+  map: '选择位置',
+  settings: '设置',
+  favorites: '收藏地点',
+  about: '数据来源与说明',
+}
+
+export function Popup(props: Props) {
+  const { modal, setModal, place, choose } = props
+  const dialog = useRef<HTMLDialogElement>(null)
+  const content = useRef<HTMLDivElement>(null)
+  const open = (p: Place) => setModal({ type: 'map', point: p })
+  useEffect(() => {
+    const el = dialog.current!
+    el.showModal()
+    const old = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      el.close()
+      document.body.style.overflow = old
+    }
+  }, [])
+  useEffect(() => {
+    const container = content.current!
+    container.scrollTop = 0
+    if (modal.type === 'planets' && matchMedia('(pointer:fine)').matches)
+      container.querySelector('input')?.focus()
+    else dialog.current?.focus({ preventScroll: true })
+  }, [modal.type])
+  const body = modal.type === 'map' ? modal.point.body : place.body
+  return (
+    <dialog
+      ref={dialog}
+      onCancel={(e) => {
+        e.preventDefault()
+        setModal(null)
+      }}
+      aria-labelledby="modal-title"
+      style={{ '--accent': planets[body].color } as CSSProperties}
+      className={'popup ' + modal.type + '-popup'}
+      onClick={(e) => {
+        if (e.target === dialog.current) setModal(null)
+      }}
+    >
+      <div className="pop-frame">
+        <div className="pop-title">
+          {modal.type === 'map' && (
+            <button
+              className="square"
+              aria-label="返回星球列表"
+              onClick={() => setModal({ type: 'planets' })}
+            >
+              <ArrowLeft />
+            </button>
+          )}
+          <h2 id="modal-title">{labels[modal.type]}</h2>
+          <button className="square" aria-label="关闭" onClick={() => setModal(null)}>
+            <X />
+          </button>
+        </div>
+        <div className="pop-content" ref={content}>
+          {modal.type === 'planets' && <Planets {...{ place, open }} />}
+          {modal.type === 'map' && <Location initial={modal.point} choose={choose} />}
+          {modal.type === 'favorites' && <Favorites {...props} />}
+          {modal.type === 'settings' && <SettingsPage {...props} />}
+          {modal.type === 'about' && <Sources {...props} />}
+        </div>
+      </div>
+    </dialog>
+  )
+}
+
+function SearchBox({
+  query,
+  setQuery,
+  placeholder,
+}: {
+  query: string
+  setQuery: (s: string) => void
+  placeholder: string
+}) {
+  return (
+    <div className="search-box">
+      <Search size={18} />
+      <input
+        type="search"
+        placeholder={placeholder}
+        aria-label={placeholder}
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      {query && (
+        <button type="button" onClick={() => setQuery('')} aria-label="清除搜索">
+          <X size={17} />
+        </button>
+      )}
+    </div>
+  )
+}
+
+type Results = { query: string; list: Place[]; offline?: boolean }
+function useSearch(query: string, earthOnly = false) {
+  const [result, setResult] = useState<Results>()
+  useEffect(() => {
+    if (!query) return
+    const abort = new AbortController()
+    const timer = setTimeout(async () => {
+      const words = query.replace(/市$/, '')
+      try {
+        const json = (await meteo(
+          '/api/cities?' + new URLSearchParams({ name: words }),
+          geocodeURL(words),
+          abort.signal,
+        )) as { results?: { name: string; latitude: number; longitude: number }[] }
+        const list = (json.results ?? []).map((r) => ({
+          name: r.name,
+          lat: r.latitude,
+          lon: r.longitude,
+          body: 'earth' as Body,
+        }))
+        if (!abort.signal.aborted) setResult({ query, list })
+      } catch {
+        if (!abort.signal.aborted) setResult({ query, list: [], offline: true })
+      }
+    }, 380)
+    const deadline = setTimeout(() => {
+      abort.abort()
+      setResult((r) => (r?.query === query ? r : { query, list: [], offline: true }))
+    }, 8500)
+    return () => {
+      clearTimeout(timer)
+      clearTimeout(deadline)
+      abort.abort()
+    }
+  }, [query])
+  const local = (earthOnly ? sites('earth') : bodies.flatMap(sites)).filter((p) => p.name.includes(query))
+  const list = [...local]
+  if (result?.query === query)
+    for (const match of result.list) {
+      if (
+        !list.some(
+          (p) =>
+            key(p) === key(match) ||
+            (p.name === match.name && Math.hypot(p.lat - match.lat, p.lon - match.lon) < 0.25),
+        )
+      )
+        list.push(match)
+    }
+  return { list, loading: result?.query !== query, offline: result?.offline }
+}
+
+function Matches({
+  query,
+  open,
+  earthOnly = false,
+  hasMatch = false,
+}: {
+  query: string
+  open: (p: Place) => void
+  earthOnly?: boolean
+  hasMatch?: boolean
+}) {
+  const { list, loading, offline } = useSearch(query, earthOnly)
+  if (!list.length)
+    return hasMatch ? null : (
+      <p className="empty" role="status">
+        {loading
+          ? '搜索中…'
+          : offline
+            ? '暂时无法联网搜索，请尝试常用城市或在地球上选点。'
+            : '未找到匹配地点，请更换关键词。'}
+      </p>
+    )
+  return (
+    <div className="matches">
+      {list.map((p) => (
+        <PlaceRow key={key(p)} place={p} onClick={() => open(p)} />
+      ))}
+    </div>
+  )
+}
+function PlaceRow({ place, onClick }: { place: Place; onClick: () => void }) {
+  return (
+    <button type="button" className="place-row" onClick={onClick}>
+      <Globe place={place} mode="small" />
+      <span>
+        {place.name}
+        <small>
+          {planets[place.body].name} · {formatCoords(place)}
+        </small>
+      </span>
+      <ChevronRight size={17} />
+    </button>
+  )
+}
+
+function Planets({ place, open }: { place: Place; open: (p: Place) => void }) {
+  const [text, setText] = useState('')
+  const query = text.trim().toLowerCase()
+  const filtered = bodies.filter(
+    (body) => !query || body.includes(query) || planets[body].name.includes(query),
+  )
+  return (
+    <>
+      <SearchBox query={text} setQuery={setText} placeholder="搜索星球、地标或地球城市" />
+      {!!filtered.length && (
+        <div className="planet-grid">
+          {filtered.map((body) => {
+            const selected = body === place.body
+            const p = selected ? place : sites(body)[0]
+            return (
+              <button
+                className={'planet-tile ' + (selected ? 'selected' : '')}
+                key={body}
+                onClick={() => open(p)}
+                aria-label={planets[body].name}
+              >
+                {selected && <Check size={17} />}
+                <Globe place={p} mode="small" />
+                <span>
+                  {planets[body].name}
+                  <small>{body}</small>
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {query && <Matches query={query} open={open} hasMatch={!!filtered.length} />}
+    </>
+  )
+}
+
+function Location({ initial, choose }: { initial: Place; choose: (p: Place) => void }) {
+  const { body } = initial,
+    info = planets[body]
+  const [point, setPoint] = useState(initial)
+  const [values, setValues] = useState([String(+initial.lat.toFixed(4)), String(+initial.lon.toFixed(4))])
+  const [zoom, setZoom] = useState(1)
+  const [view, setView] = useState(0)
+  const [text, setText] = useState('')
+  const [gps, setGps] = useState('')
+  const request = useRef(0)
+  function change(p: Place, recenter = false) {
+    request.current++
+    setGps('')
+    setPoint(p)
+    setValues([String(p.lat), String(p.lon)])
+    setText('')
+    if (recenter) setView((n) => n + 1)
+  }
+  async function locate() {
+    const n = ++request.current
+    setGps('定位中…')
+    const options = { timeout: 10000, maximumAge: 300000, enableHighAccuracy: false }
+    try {
+      const { coords } =
+        import.meta.env.MODE === 'native' && location.protocol !== 'orbit:'
+          ? await (await import('@capacitor/geolocation')).Geolocation.getCurrentPosition(options)
+          : await new Promise<GeolocationPosition>((resolve, reject) =>
+              navigator.geolocation.getCurrentPosition(resolve, reject, options),
+            )
+      if (n === request.current)
+        change(
+          {
+            body: 'earth',
+            name: '我的位置',
+            lat: +coords.latitude.toFixed(4),
+            lon: +coords.longitude.toFixed(4),
+          },
+          true,
+        )
+    } catch {
+      if (n === request.current) setGps('定位不可用，请检查权限，或手动选择位置。')
+    }
+  }
+  const valid = (a: string, b: number) => a.trim() !== '' && Number.isFinite(+a) && Math.abs(+a) <= b
+  const ok = valid(values[0], 90) && valid(values[1], 180)
+  function input(i: number, s: string) {
+    const arr = [...values]
+    arr[i] = s
+    setValues(arr)
+    if (valid(arr[0], 90) && valid(arr[1], 180)) {
+      request.current++
+      setPoint(identify(body, { lat: +arr[0], lon: +arr[1] }))
+      setView((n) => n + 1)
+    }
+  }
+  return (
+    <div className="location">
+      <div className="map-stage" style={{ '--zoom': zoom } as CSSProperties}>
+        <Globe key={view} place={point} mode="map" onPick={(p) => change(p)} />
+        <div className="zoom-tools">
+          <button
+            className="square"
+            aria-label="放大"
+            disabled={zoom >= 3}
+            onClick={() => setZoom(zoom + 0.5)}
+          >
+            <Plus />
+          </button>
+          <button
+            className="square"
+            aria-label="缩小"
+            disabled={zoom <= 1}
+            onClick={() => setZoom(zoom - 0.5)}
+          >
+            <Minus />
+          </button>
+          <button
+            className="square"
+            aria-label="复位视角"
+            onClick={() => {
+              setZoom(1)
+              setView((n) => n + 1)
+            }}
+          >
+            <Crosshair />
+          </button>
+        </div>
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (ok && !text.trim()) choose(point)
+        }}
+      >
+        <div className="target">
+          <div>
+            {info.name} <small>{body}</small>
+          </div>
+          <strong>{point.name}</strong>
+        </div>
+        <div className="coords-entry">
+          {['纬度', '经度'].map((label, i) => (
+            <label key={label}>
+              {label}
+              <span>
+                <input
+                  aria-label={label}
+                  type="number"
+                  inputMode="decimal"
+                  required
+                  min={i ? -180 : -90}
+                  max={i ? 180 : 90}
+                  step="any"
+                  value={values[i]}
+                  onChange={(e) => input(i, e.target.value)}
+                />
+                °
+              </span>
+            </label>
+          ))}
+        </div>
+        <p className={ok ? 'helper' : 'err'}>
+          {ok
+            ? info.gas
+              ? '东经、北纬为正 · 1 bar 参考气压层'
+              : '北纬、东经为正，南纬、西经为负'
+            : '纬度范围 ±90°，经度范围 ±180°'}
+        </p>
+        {body === 'earth' && (
+          <>
+            <div className="earth-lookup">
+              <SearchBox query={text} setQuery={setText} placeholder="搜索城市" />
+              <button
+                type="button"
+                className="square"
+                title="使用我的位置"
+                aria-label="使用我的位置"
+                onClick={locate}
+              >
+                <LocateFixed />
+              </button>
+            </div>
+            {gps && (
+              <p className="helper" role="status">
+                {gps}
+              </p>
+            )}
+          </>
+        )}
+        {text.trim() ? (
+          <div className="city-results">
+            <Matches query={text.trim()} open={(p) => change(p, true)} earthOnly />
+          </div>
+        ) : (
+          <>
+            <h3>{body === 'earth' ? '常用城市' : '推荐位置'}</h3>
+            <div className="places">
+              {sites(body)
+                .slice(0, body === 'earth' ? 6 : 9)
+                .map((p) => (
+                  <button
+                    type="button"
+                    key={p.name}
+                    aria-pressed={key(p) === key(point)}
+                    onClick={() => change(p, true)}
+                  >
+                    {p.name}
+                  </button>
+                ))}
+            </div>
+          </>
+        )}
+        <button type="submit" disabled={!ok || !!text.trim()} className="primary">
+          查看天气
+          <ChevronRight size={17} />
+        </button>
+      </form>
+    </div>
+  )
+}
+
+function Favorites({ place, choose, favorites, setFavorites }: Props) {
+  const saved = favorites.some((p) => key(p) === key(place))
+  const remove = (p: Place) => setFavorites(favorites.filter((f) => key(f) !== key(p)))
+  return (
+    <>
+      <div className="fav-tile">
+        <Globe mode="small" place={place} />
+        <div>
+          {place.name}
+          <small>{planets[place.body].name} · 当前位置</small>
+        </div>
+        <button
+          className="save-btn"
+          onClick={() => (saved ? remove(place) : setFavorites([place, ...favorites]))}
+        >
+          <Star size={15} fill={saved ? 'currentColor' : 'none'} />
+          {saved ? '已收藏' : '收藏'}
+        </button>
+      </div>
+      {favorites.length === 0 ? (
+        <p className="empty">收藏地点后，可在这里快速切换。</p>
+      ) : (
+        <div className="fav-list">
+          {favorites.map((p) => (
+            <div key={key(p)}>
+              <PlaceRow place={p} onClick={() => choose(p)} />
+              <button className="square delete" aria-label={'移除' + p.name} onClick={() => remove(p)}>
+                <Trash2 size={16} />
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}
+function SettingsPage({ units, setUnits, setModal }: Props) {
+  return (
+    <>
+      {(['temp', 'speed'] as const).map((field) => (
+        <div className="pref" key={field}>
+          {field === 'temp' ? '温度单位' : '风速单位'}
+          <div className="tabs">
+            {(field === 'temp' ? ['°C', '°F', 'K'] : ['m/s', 'km/h']).map((u) => (
+              <button
+                key={u}
+                aria-pressed={units[field] === u}
+                onClick={() => setUnits({ ...units, [field]: u })}
+              >
+                {u}
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <button className="pref" onClick={() => setModal({ type: 'about' })}>
+        <Info size={17} />
+        数据来源与说明
+        <ChevronRight size={16} />
+      </button>
+      <p className="helper">设置、收藏与上次选择的位置保存在当前设备。</p>
+    </>
+  )
+}
+function Link({ url, children }: { url: string; children: ReactNode }) {
+  return (
+    <a href={url} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  )
+}
+function Sources({ data, place, retry }: Props) {
+  const earth = place.body === 'earth'
+  return (
+    <div className="sources">
+      <h3>
+        {planets[place.body].name} ·{' '}
+        {earth
+          ? {
+              earth: 'Open-Meteo',
+              cache: '缓存预报',
+              offline: '离线估算',
+              loading: '正在更新',
+              model: '模型估算',
+            }[data.source]
+          : '模型估算'}
+      </h3>
+      {earth && (
+        <>
+          <p>
+            地球天气与城市搜索由 <Link url="https://open-meteo.com/">Open-Meteo</Link> 提供，地名来自
+            GeoNames。气温为气象模型在所选坐标附近的网格预报，每 15
+            分钟刷新。网络中断时优先使用一小时内的缓存，否则显示简化的气候估算。
+          </p>
+          {['earth', 'cache'].includes(data.source) && (
+            <p>预报时次（UTC） {new Date(data.stamp).toISOString().slice(0, 16).replace('T', ' ')}</p>
+          )}
+          <button className="save-btn" disabled={data.source === 'loading'} onClick={retry}>
+            <RefreshCw size={14} />
+            刷新地球天气
+          </button>
+        </>
+      )}
+      <p>
+        地外天气为教学演示，基于{' '}
+        <Link url="https://nssdc.gsfc.nasa.gov/planetary/factsheet/">NASA 行星参数</Link>
+        ，结合纬度、日照与简化的周期变化估算。逐时和七日数值未经观测校准，不能用于任务规划。
+      </p>
+      <p>
+        火星采用 <Link url="https://www.giss.nasa.gov/tools/mars24/help/algorithm.html">Mars24</Link>{' '}
+        的当地平太阳时。一个火星日分成 24 个火星小时，Sol 为火星日编号。其余地外天体以 UTC
+        和地球小时计时，日照相位为近似值。
+      </p>
+      <p>
+        木星、土星、天王星与海王星取 1 bar
+        参考气压层，云带与风暴会漂移。月球和水星显示地表温度。球面光照为便于选点而固定，图中云层为静态贴图。
+      </p>
+      <h3>地图与隐私</h3>
+      <p>
+        地球点选地名参考 <Link url="https://www.naturalearthdata.com/">Natural Earth</Link>{' '}
+        的简化地名和边界，仅作大致定位。星球贴图来自{' '}
+        <Link url="https://www.solarsystemscope.com/textures/">Solar System Scope</Link>，按{' '}
+        <Link url="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Link>{' '}
+        授权，已进行球面投影和光照处理。搜索词、地球天气查询坐标会发送至
+        Open-Meteo。仅点击定位按钮时申请设备位置。
+      </p>
+    </div>
+  )
+}

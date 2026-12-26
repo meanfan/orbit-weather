@@ -1,0 +1,15 @@
+{
+  "name":"星际天气",
+  "short_name":"星际天气",
+  "lang":"zh-CN",
+  "description":"在太阳系探索地球天气和星球气候",
+  "start_url":"/",
+  "scope":"/",
+  "display":"standalone",
+  "background_color":"#070a11",
+  "theme_color":"#080c15",
+  "icons":[
+    {"src":"/icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}
+  ]
+}

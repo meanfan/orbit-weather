@@ -1,0 +1,534 @@
+.popup {
+  width: min(480px, 94vw);
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  color: #f7f8fc;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+  outline: 0;
+}
+.popup::backdrop {
+  background: #03050bd4;
+  backdrop-filter: blur(10px);
+}
+.pop-frame {
+  background: radial-gradient(circle at 40% -45%, #2d354a, #141927 54%, #10141f);
+  box-shadow: 0 20px 100px #0008;
+  border: 1px solid #ffffff22;
+  border-radius: 25px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 91vh;
+  max-height: 91dvh;
+}
+.pop-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 21px 24px 18px;
+  flex: none;
+}
+.pop-title h2 {
+  font-size: 20px;
+  flex: 1;
+}
+.square {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  background: #fff1;
+  border: 1px solid #ffffff0f;
+  flex: none;
+}
+.square svg {
+  width: 18px;
+}
+.pop-content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff33 transparent;
+  padding: 3px 25px 25px;
+}
+.planets-popup {
+  width: min(688px, 94vw);
+}
+.search-box,
+.coords-entry label span {
+  height: 43px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #070a1466;
+  border: 1px solid #ffffff1a;
+  border-radius: 13px;
+  color: #a9b3c6;
+  padding: 0 13px;
+  text-align: left;
+}
+.search-box:focus-within,
+.coords-entry label span:focus-within {
+  border-color: var(--accent);
+}
+.search-box input,
+.coords-entry input {
+  color: white;
+  font-size: 15px;
+  border: 0;
+  background: none;
+  outline: 0;
+  min-width: 0;
+  padding: 0;
+  flex: 1;
+  width: 100%;
+  appearance: textfield;
+}
+.search-box input::placeholder {
+  color: #9299ac;
+}
+.search-box button {
+  height: 100%;
+}
+.search-box input::-webkit-search-cancel-button,
+.coords-entry input::-webkit-inner-spin-button {
+  display: none;
+}
+.planet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 16px;
+  gap: 11px;
+}
+.planet-tile {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 8px;
+  border-radius: 17px;
+  background: #ffffff06;
+  border: 1px solid #ffffff10;
+  position: relative;
+  padding: 15px 0 14px;
+  font-weight: 560;
+  font-size: 16px;
+}
+.planet-tile > svg {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  color: var(--accent);
+}
+.planet-tile.selected,
+.places button[aria-pressed='true'] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.planet-tile .small {
+  transition: transform 0.3s;
+  --size: clamp(54px, 9vh, 92px);
+}
+.planet-tile small,
+.target small {
+  font-weight: 450;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 10px;
+  color: var(--muted);
+  margin-left: 8px;
+}
+.place-row {
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  gap: 14px;
+  padding: 12px;
+  text-align: left;
+  font-size: 15px;
+  border-radius: 14px;
+}
+.place-row .small {
+  --size: 40px;
+  flex: none;
+}
+.place-row > svg {
+  color: var(--muted);
+  margin-left: auto;
+}
+.place-row small,
+.fav-tile small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 5px;
+  white-space: pre;
+}
+.matches {
+  margin-top: 12px;
+}
+.empty {
+  text-align: center;
+  padding: 36px 0 25px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.map-popup {
+  width: min(960px, 94vw);
+}
+.location {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 318px;
+  gap: 25px;
+}
+.map-stage {
+  position: relative;
+  border-radius: 18px;
+  overflow: hidden;
+  min-height: 460px;
+  background:
+    linear-gradient(#050a132b, #050a1355),
+    url(/sky.webp) 80% center / cover;
+  container-type: inline-size;
+}
+.map-stage .map {
+  position: absolute;
+  inset: 0;
+  --size: calc(min(76cqw, 380px) * var(--zoom));
+  padding-bottom: 16px;
+}
+.map-stage .saturn {
+  --size: calc(min(60cqw, 340px) * var(--zoom));
+}
+.map-stage .orbit-tools {
+  inset: auto auto 17px 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  display: flex;
+  justify-content: center;
+}
+.map-stage .orbit-tools span {
+  background: #12162196;
+  border-radius: 40px;
+  padding: 6px 10px;
+  color: #e4e8f2;
+}
+.map-stage .tool-btn {
+  display: none;
+}
+.zoom-tools {
+  position: absolute;
+  bottom: 15px;
+  right: 12px;
+  display: grid;
+  gap: 7px;
+}
+.zoom-tools .square {
+  background: #1f2533c9;
+  backdrop-filter: blur(12px);
+  border-color: #fff2;
+}
+.location form {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 5px 0 0;
+  font-size: 14px;
+}
+.target {
+  margin-bottom: 18px;
+}
+.target > div {
+  font-size: 14px;
+  color: var(--accent);
+}
+.target strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 23px;
+  font-weight: 580;
+  overflow-wrap: anywhere;
+}
+.coords-entry {
+  display: flex;
+  gap: 10px;
+}
+.coords-entry label {
+  flex: 1;
+  color: #b5bfd1;
+  font-size: 13px;
+}
+.coords-entry label span {
+  height: 39px;
+  margin-top: 7px;
+  border-radius: 10px;
+  gap: 0;
+}
+.helper,
+.err {
+  font-size: 12px;
+  line-height: 1.55;
+  margin: 9px 0 4px;
+  color: var(--muted);
+}
+.err {
+  color: #ffae89;
+}
+.location h3 {
+  margin: 14px 0 9px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
+}
+.places button,
+.save-btn {
+  background: #ffffff08;
+  border: 1px solid #ffffff1a;
+  gap: 6px;
+  border-radius: 30px;
+  padding: 7px 13px;
+  line-height: 18px;
+  font-size: 13px;
+  color: #e3e7f0;
+}
+.primary {
+  font-size: 15px;
+  gap: 10px;
+  font-weight: 620;
+  color: #11141f;
+  background: var(--accent);
+  border-radius: 13px;
+  padding: 13px 28px;
+  margin-top: auto;
+  min-height: 46px;
+}
+.primary:hover {
+  filter: brightness(1.05);
+}
+.earth-lookup {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  align-items: center;
+}
+.earth-lookup .search-box {
+  flex: 1;
+  height: 39px;
+  min-width: 0;
+}
+.city-results {
+  overflow: auto;
+  max-height: 158px;
+  margin-bottom: 6px;
+  scrollbar-width: thin;
+}
+.city-results .place-row {
+  padding: 7px;
+}
+.fav-tile,
+.fav-list > div,
+.pref {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fav-tile {
+  padding: 16px 14px;
+  background: #ffffff07;
+  border: 1px solid #ffffff15;
+  border-radius: 16px;
+}
+.fav-tile .small {
+  --size: 47px;
+  flex: none;
+}
+.fav-tile > div {
+  font-size: 15px;
+}
+.save-btn {
+  color: var(--accent);
+  margin-left: auto;
+  white-space: nowrap;
+}
+.fav-list {
+  margin-top: 16px;
+}
+.delete:hover {
+  color: #ff9981;
+}
+.pref {
+  font-size: 15px;
+  justify-content: space-between;
+  padding: 15px 2px;
+  width: 100%;
+  border-bottom: 1px solid var(--edge);
+}
+button.pref {
+  border: 0;
+  justify-content: flex-start;
+  margin: 10px 0;
+}
+button.pref svg:last-child {
+  margin-left: auto;
+}
+.sources p {
+  font-size: 14px;
+  line-height: 1.85;
+  margin: 8px 0 16px;
+  color: #c3cbda;
+}
+.sources h3 {
+  font-size: 16px;
+  font-weight: 550;
+}
+.sources p:last-child {
+  margin: 0;
+}
+.sources .save-btn {
+  margin-bottom: 8px;
+}
+@media (hover: hover) {
+  .planet-tile:hover,
+  .places button:hover,
+  .place-row:hover,
+  .save-btn:hover {
+    background-color: #ffffff11;
+    border-color: #ffffff38;
+  }
+  .planet-tile:hover .small {
+    transform: scale(1.09);
+  }
+}
+@media (max-width: 840px) {
+  .location {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .map-popup {
+    max-width: 570px;
+  }
+  .map-stage {
+    min-height: clamp(245px, 36dvh, 360px);
+  }
+  .map-stage .map {
+    --size: calc(min(76cqw, clamp(190px, 28dvh, 300px)) * var(--zoom));
+    padding-bottom: 26px;
+  }
+  .map-stage .saturn {
+    --size: calc(min(60cqw, clamp(180px, 28dvh, 280px)) * var(--zoom));
+  }
+  .map-stage .orbit-tools {
+    bottom: 4px;
+  }
+  .map-stage .orbit-tools span {
+    background: transparent;
+    font-size: 12px;
+  }
+  .target {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .target strong {
+    font-size: 17px;
+    margin: 0;
+  }
+  .target small {
+    display: none;
+  }
+  .places {
+    overflow-x: auto;
+    white-space: nowrap;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    margin-bottom: 14px;
+  }
+  .places button {
+    flex: none;
+  }
+  .location form {
+    padding: 0;
+  }
+}
+@media (max-width: 600px) {
+  .popup {
+    width: 94vw;
+  }
+  .pop-frame {
+    border-radius: 20px;
+    max-height: 94dvh;
+  }
+  .pop-title {
+    padding: 15px 16px 12px;
+  }
+  .pop-title h2 {
+    font-size: 17px;
+  }
+  .pop-content {
+    padding: 4px 16px 16px;
+  }
+  .planet-grid {
+    gap: 7px;
+  }
+  .planet-tile {
+    border-radius: 14px;
+    font-size: 14px;
+    padding: 14px 0;
+  }
+  .planet-tile .small {
+    --size: min(15vw, 68px);
+  }
+  .planet-tile small {
+    display: block;
+    font-size: 9px;
+    margin: 4px auto 0;
+  }
+  .planet-tile > svg {
+    top: 4px;
+    right: 5px;
+    width: 13px;
+  }
+  .place-row {
+    gap: 9px;
+    padding: 10px 4px;
+  }
+  .place-row .small {
+    --size: 32px;
+  }
+  .place-row small {
+    font-size: 10px;
+  }
+  .fav-tile {
+    gap: 10px;
+    padding: 14px 9px;
+  }
+  .fav-tile .small {
+    --size: 34px;
+  }
+  .save-btn {
+    padding: 6px 10px;
+  }
+  .prefs .tabs button {
+    padding: 5px 15px;
+  }
+  .coords-entry input,
+  .search-box input {
+    font-size: 16px;
+  }
+}
+
+.popup input:focus-visible {
+  outline: none;
+}

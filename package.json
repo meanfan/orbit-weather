@@ -1,0 +1,46 @@
+{
+  "name": "orbit-weather",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --use-system-ca --use-env-proxy node_modules/vite/bin/vite.js",
+    "preview": "node --use-system-ca --use-env-proxy node_modules/vite/bin/vite.js preview",
+    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
+    "test": "tsx --test checks/*.test.ts",
+    "test:ui": "node checks/flow.mjs",
+    "test:offline": "node checks/offline.mjs",
+    "build:native": "tsc --noEmit && vite build --mode native --outDir native-dist",
+    "sync:android": "npm run build:native && cap sync android",
+    "sync:ios": "npm run build:native && cap sync ios",
+    "desktop": "npm run build:native && node scripts/desktop.mjs",
+    "exe": "npm run desktop && npm --prefix desktop run win",
+    "dmg": "npm run desktop && npm --prefix desktop run mac"
+  },
+  "dependencies": {
+    "@capacitor/core": "8.7.2",
+    "@capacitor/geolocation": "8.2.7",
+    "@fontsource-variable/inter": "^6.0.0",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/android": "8.7.2",
+    "@capacitor/cli": "8.7.2",
+    "@capacitor/ios": "8.7.2",
+    "@napi-rs/canvas": "^1.2.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^5.2.0",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  },
+  "engines": {
+    "node": ">=24.5"
+  }
+}

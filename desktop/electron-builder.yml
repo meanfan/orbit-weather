@@ -1,0 +1,25 @@
+appId: com.meanfan.orbitweather
+asar: true
+directories:
+  output: release
+files:
+  - main.cjs
+  - www/**/*
+artifactName: OrbitWeather-${version}-${os}-${arch}.${ext}
+win:
+  icon: icon.png
+  target: nsis
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+mac:
+  icon: icon.png
+  category: public.app-category.weather
+  identity: "-"
+  hardenedRuntime: false
+  target: dmg
+  extendInfo:
+    NSLocationUsageDescription: 点击定位按钮时使用设备位置，查询附近天气。
+    NSLocationWhenInUseUsageDescription: 点击定位按钮时使用设备位置，查询附近天气。
