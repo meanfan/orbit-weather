@@ -2,6 +2,36 @@
 
 中文跨端天气应用，可在桌面、平板和手机浏览器中运行。项目采用 React、TypeScript、Vite 和 Canvas，使用正交投影渲染可交互的三维球面，无需独立显卡。首次进入默认显示火星的水手峡谷。
 
+## 下载与安装
+
+[![Native packages](https://github.com/meanfan/orbit-weather/actions/workflows/packages.yml/badge.svg)](https://github.com/meanfan/orbit-weather/actions/workflows/packages.yml)
+
+登录 GitHub 后，打开 [Native packages](https://github.com/meanfan/orbit-weather/actions/workflows/packages.yml)，选择最近一次构建，在页面底部的 **Artifacts** 下载对应系统的压缩包。每份包含安装包和 SHA256SUMS.txt，保留 14 天。公开仓库的构建产物对有读取权限的用户开放。
+
+| 系统 | 下载项 | 默认签名和安装限制 |
+| --- | --- | --- |
+| Android 7 及以上 | OrbitWeather-Android-APK | 安装带测试签名的 Release APK。每次使用临时密钥，跨构建更新可能需要先卸载旧版，这会清除本地数据。 |
+| iOS / iPadOS 15 及以上 | OrbitWeather-iOS-IPA | 缺少证书时提供 unsigned IPA，供重新签名。普通设备需要有效的签名及匹配的描述文件。 |
+| macOS | OrbitWeather-macOS-DMG | 分别提供 Apple Silicon 的 arm64 和 Intel 的 x64 镜像。使用本地临时签名，未经 Apple 公证，系统可能限制打开。 |
+| Windows | OrbitWeather-Windows-EXE | x64 NSIS 安装程序。未做 Authenticode 签名，可能出现未知发布者提示。 |
+
+推送 main、推送以 v 开头的标签或在 Actions 中选择 **Run workflow** 都会触发测试与四个并行打包任务。任务只上传构建产物，不会自动创建 Release 或提交应用商店。
+
+### 可选的移动端签名
+
+在仓库的 Settings → Secrets and variables → Actions 中使用 **New repository secret** 保存下列值。请勿把证书、密钥、密码或其 Base64 文本提交到仓库。配置后可手动重新运行工作流。某个平台的参数只填写一部分会令其打包任务报错，以免误发测试包。
+
+- Android 使用 ANDROID_KEYSTORE_BASE64（JKS 或 PKCS12 文件的单行 Base64）、ANDROID_KEYSTORE_PASSWORD、ANDROID_KEY_ALIAS 和 ANDROID_KEY_PASSWORD。使用固定密钥后，保存并备份原始密钥以便持续更新。
+- iOS 使用 IOS_CERTIFICATE_BASE64（含私钥的 p12 文件的单行 Base64）、IOS_CERTIFICATE_PASSWORD 和 IOS_PROFILE_BASE64（mobileprovision 文件的单行 Base64）。建议用包含目标设备的 Ad Hoc 描述文件和对应的 Apple Distribution 证书。描述文件需匹配应用 ID `com.meanfan.orbitweather`，证书与设备均须有效。请留意签名包中嵌入的描述文件可能含已注册设备的标识符，涉及私密设备时请在私有仓库打包。
+
+### 本地构建原生应用
+
+先在项目根目录执行 `npm ci`。移动端使用 Capacitor 并内置前端资源。桌面使用 Electron，加载本地应用资源。原生版直连 Open-Meteo，星球贴图随应用安装。
+
+- Android 需要 JDK 21、Android SDK Platform 36、Build Tools 35.0.0 以及 ANDROID_HOME。运行 `npm run sync:android`、`(cd android && ./gradlew :app:assembleRelease)`、`bash scripts/apk.sh`。签名脚本适用于 Linux。
+- iOS 需要 macOS 和 Xcode 26，执行 `npm run sync:ios` 和 `bash scripts/ipa.sh`。也可以用 Xcode 打开 ios/App/App.xcodeproj 并选择开发团队。
+- 桌面端先执行 `npm ci --prefix desktop`，再在 Windows 上执行 `npm run exe`，或在 macOS 上执行 `npm run dmg`。移动端输出位于 release，桌面端输出位于 desktop/release。
+
 ## 使用
 
 1. 点击右上角「切换星球」，选择八大行星或月球。也可以按 Ctrl / ⌘ + K，搜索星球、地标或地球城市。
@@ -26,7 +56,7 @@ npm run build
 npm run preview -- --port 4173 --strictPort
 ```
 
-压缩包内含打包好的 dist 目录，可发布至 HTTPS 站点根路径。请通过 Web 服务器打开。Vite 开发与预览服务提供两个只转发至 Open-Meteo 的接口，分别为 `/api/weather` 和 `/api/cities`。部署到纯静态服务器时，应用会自动尝试浏览器直连 Open-Meteo。设备定位和离线缓存要求安全上下文，包括 HTTPS 和 localhost。跨端使用通过浏览器或可安装的 PWA 实现，未打包原生安装文件。
+构建产生的 dist 目录可发布至 HTTPS 站点根路径。请通过 Web 服务器打开。Vite 开发与预览服务提供两个只转发至 Open-Meteo 的接口，分别为 `/api/weather` 和 `/api/cities`。部署到纯静态服务器时，应用会自动尝试浏览器直连 Open-Meteo。设备定位和离线缓存要求安全上下文，包括 HTTPS 和 localhost。网页版可通过浏览器或可安装的 PWA 使用。
 
 ## 数据与适用范围
 
