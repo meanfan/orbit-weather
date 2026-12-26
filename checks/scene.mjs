@@ -11,7 +11,7 @@ const arr = Array.from({ length: 168 }, (_, i) =>
 )
 const repeat = (n) => arr.map(() => n)
 const data = {
-  utc_offset_seconds: 0,
+  utc_offset_seconds: 28800,
   current: {
     time: arr[11],
     temperature_2m: 7,
@@ -37,7 +37,7 @@ const data = {
     temperature_2m_min: [-4, ...Array(6).fill(6)],
     temperature_2m_max: [11, ...Array(6).fill(16)],
     wind_speed_10m_max: Array(7).fill(8),
-    weather_code: Array(7).fill(2),
+    weather_code: [61, 71, 95, 3, 45, 2, 0],
   },
 }
 async function scene(mobile) {
@@ -56,50 +56,74 @@ async function scene(mobile) {
     if (!process.env.SNAPSHOTS) return
     await page.waitForTimeout(850)
     await page.mouse.move(0, 0)
-    await page.screenshot({ path: 'design/' + name + (mobile ? '-phone' : '-desktop') + '.png' })
+    await page.screenshot({
+      fullPage: true,
+      path: 'design/' + name + (mobile ? '-phone' : '-desktop') + '.png',
+    })
   }
   const sphere = page.locator('.planet-stage canvas')
+  await page.clock.setFixedTime(new Date('2026-03-20T03:05:00Z'))
   await page.goto(base)
   await page.waitForFunction(() => document.querySelector('.planet-stage canvas')?.width > 300)
   await snap('mars')
   const coords = await page.locator('.coords').innerText()
   const surface = () => sphere.evaluate((el) => el.toDataURL('image/jpeg', 0.3))
   const before = await surface()
-  await click('模拟日照')
-  assert.notEqual(await surface(), before)
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight))
+  await page.locator('.scroller').evaluate((t) => (t.scrollLeft = t.scrollWidth))
+  await page.waitForTimeout(300)
+  assert.ok((await surface()) === before, 'scroll must not change lighting')
+  await page.evaluate(() => window.scrollTo(0, 0))
+  await click('查看晨昏线')
+  await page.waitForTimeout(800)
+  assert.ok((await surface()) !== before)
   assert.equal(await page.locator('.coords').innerText(), coords)
-  await click('模拟日照')
-  await page.clock.setFixedTime(new Date('2026-03-20T11:05:00Z'))
+  await click('回到选中位置')
+  await page.waitForTimeout(800)
+  assert.ok((await surface()) === before, 'centering should restore identical sunlight')
   await click('切换星球')
   await click('地球')
   await click('查看天气')
-  await page.locator('.weather-world.earth.rain').waitFor()
+  await page.locator('.forecast-world.earth.rain').waitFor()
+  assert.deepEqual(await page.locator('.day').evaluateAll((rows) => rows.map((r) => r.dataset.weather)), [
+    'rain',
+    'snow',
+    'storm',
+    'cloud',
+    'fog',
+    'partly',
+    'sun',
+  ])
   await snap('rain')
   const select = (i) => page.locator('.hour').nth(i).click()
   await select(1)
-  await page.locator('.weather-world.snow').waitFor()
+  await page.locator('.forecast-world.snow').waitFor()
   assert.equal(await page.locator('.temperature span').innerText(), '-3')
   assert.equal(await page.locator('.curve i.selected').count(), 1)
   assert.match(await page.locator('.metrics').innerText(), /1010/)
   assert.match(await page.locator('.metrics').innerText(), /92/)
   await snap('snow')
   await select(2)
-  await page.locator('.weather-world.storm').waitFor()
+  await page.locator('.forecast-world.storm').waitFor()
   await snap('storm')
+  await select(4)
+  await page.locator('.forecast-world.sun.sunlit').waitFor()
+  await snap('sun')
   await select(13)
-  await page.locator('.weather-world.night').waitFor()
+  await page.locator('.forecast-world.night').waitFor()
   assert.match(await page.locator('.meta').innerText(), /明天 00:00/)
   assert.match(await page.locator('.conditions p').innerText(), /16°/)
+  await snap('night')
   await click('回到现在')
-  await page.locator('.weather-world.rain').waitFor()
+  await page.locator('.forecast-world.rain').waitFor()
   await click('设置')
   await click('静态')
   await click('关闭')
   await page.reload()
-  await page.locator('.app.still .weather-world').waitFor()
+  await page.locator('.app.still .forecast-world').waitFor()
   assert.equal(
     await page
-      .locator('.vapour div')
+      .locator('.forecast-world .vapour div')
       .first()
       .evaluate((el) => getComputedStyle(el).animationName),
     'none',

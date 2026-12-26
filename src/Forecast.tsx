@@ -155,6 +155,8 @@ export function Hourly({
               <button
                 type="button"
                 className="hour"
+                data-weather={h.sky}
+                data-phase={h.day ? 'day' : 'night'}
                 aria-pressed={i === selected}
                 onClick={() => onSelect(i === selected ? 0 : i)}
                 key={i}
@@ -205,7 +207,7 @@ export function Week({ data, units, place }: PanelProps) {
         <CalendarDays />7 日预报
       </h2>
       {data.days.map((d, i) => (
-        <div key={i} className="day">
+        <div key={i} className="day" data-weather={d.sky}>
           <button onClick={() => setExpanded(expanded === i ? -1 : i)} aria-expanded={i === expanded}>
             <span className="day-label">{d.label}</span>
             <Symbol sky={d.sky} size={26} />

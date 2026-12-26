@@ -2,7 +2,15 @@ import { useEffect, useRef, type CSSProperties } from 'react'
 import { planets, type Body } from './planets'
 import type { Sky } from './weather'
 
-type Weather = { body: Body; sky: Sky; day: boolean; wind: number; animate: boolean }
+type Weather = {
+  body: Body
+  sky: Sky
+  day: boolean
+  wind: number
+  animate: boolean
+  twilight: boolean
+  forecast?: boolean
+}
 const density: Record<Sky, number> = {
   sun: 0.27,
   night: 0.19,
@@ -18,7 +26,7 @@ const density: Record<Sky, number> = {
   snow: 0.69,
 }
 
-export function Atmosphere({ body, sky, day, wind, animate }: Weather) {
+export function Atmosphere({ body, sky, day, wind, animate, twilight, forecast = false }: Weather) {
   const layer = useRef<HTMLDivElement>(null)
   const particles = useRef<HTMLCanvasElement>(null)
   const planet = planets[body]
@@ -48,7 +56,7 @@ export function Atmosphere({ body, sky, day, wind, animate }: Weather) {
       elapsed = 0,
       last = 0,
       visible = true
-    const count = rain ? 380 : snow ? 185 : drift ? 140 : 48
+    const count = Math.ceil((rain ? 380 : snow ? 185 : drift ? 140 : 48) * (forecast ? 0.68 : 1))
     const specks = Array.from({ length: count }, () => ({
       x: Math.random(),
       y: Math.random(),
@@ -83,7 +91,7 @@ export function Atmosphere({ body, sky, day, wind, animate }: Weather) {
         ctx.globalAlpha =
           Math.max(0, Math.min(1, (height - y + 6) / 95)) *
           a *
-          (rain ? 0.36 : snow ? 0.82 : drift ? 0.76 : 0.94) *
+          (rain ? (forecast ? 0.59 : 0.36) : snow ? 0.82 : drift ? 0.76 : 0.94) *
           (0.22 + 0.78 * pulse)
         ctx.beginPath()
         if (rain || sky === 'wind') {
@@ -130,7 +138,7 @@ export function Atmosphere({ body, sky, day, wind, animate }: Weather) {
       root.style.setProperty('--px', (event.clientX / innerWidth - 0.5) * 28 + 'px')
       root.style.setProperty('--py', (event.clientY / innerHeight - 0.5) * 16 + 'px')
     }
-    if (animate) window.addEventListener('pointermove', parallax)
+    if (animate && !forecast) window.addEventListener('pointermove', parallax)
     document.addEventListener('visibilitychange', sync)
     return () => {
       cancelAnimationFrame(id)
@@ -141,13 +149,20 @@ export function Atmosphere({ body, sky, day, wind, animate }: Weather) {
       root.style.removeProperty('--px')
       root.style.removeProperty('--py')
     }
-  }, [rain, snow, drift, sky, animate, Math.round(wind), tint])
+  }, [rain, snow, drift, sky, animate, Math.round(wind), tint, forecast])
 
   return (
     <div
       ref={layer}
       aria-hidden="true"
-      className={'weather-world ' + body + ' ' + sky + (day ? ' sunlit' : ' night-side')}
+      className={
+        'weather-world ' +
+        body +
+        ' ' +
+        sky +
+        (day ? ' sunlit' : ' night-side') +
+        (forecast ? ' forecast-world' : twilight ? ' twilight' : '')
+      }
       style={
         {
           '--tint': tint,
@@ -166,7 +181,7 @@ export function Atmosphere({ body, sky, day, wind, animate }: Weather) {
         </div>
       )}
       {bank > 0 && <div className="cloud-bank" />}
-      {sky === 'storm' && <div className="distant-flash" />}
+      {sky === 'storm' && !forecast && <div className="distant-flash" />}
       {(sand || planet.bare) && <div className="ground" />}
       <canvas ref={particles} />
     </div>

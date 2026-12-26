@@ -50,11 +50,11 @@ jobs:
             format: APK
             glob: release/*.apk
           - platform: iOS
-            runner: macos-26
+            runner: macos-26-intel
             format: IPA
             glob: release/*.ipa
           - platform: macOS
-            runner: macos-26
+            runner: macos-26-intel
             format: DMG
             glob: desktop/release/*.dmg
           - platform: Windows

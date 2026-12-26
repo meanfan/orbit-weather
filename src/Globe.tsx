@@ -1,4 +1,6 @@
 import {
+  createContext,
+  useContext,
   useMemo,
   useLayoutEffect,
   useEffect,
@@ -7,14 +9,16 @@ import {
   type PointerEvent,
   type CSSProperties,
 } from 'react'
-import { SunMedium, Crosshair, Rotate3D, Maximize2, MapPin } from 'lucide-react'
+import { Eclipse, Crosshair, Rotate3D, Maximize2, MapPin } from 'lucide-react'
 import { clamp, identify, planets, wrap, type Place } from './planets'
 import { project, pick, type View } from './projection'
+import { sunlight } from './sun'
 import { texture, renderGlobe, lighting } from './renderer'
+
+export const SolarTime = createContext<number>(0)
 
 type Props = {
   place: Place
-  time?: number
   animate?: boolean
   mode?: 'small' | 'hero' | 'map'
   onPick?: (p: Place) => void
@@ -59,14 +63,20 @@ function Rings({ view, front }: { view: View; front?: boolean }) {
   )
 }
 
-export function Globe({ place, mode = 'hero', onPick, onExpand, time, animate = false }: Props) {
+export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false }: Props) {
   const { body } = place,
     mini = mode === 'small'
   const [view, setView] = useState(() => initialView(place, mode))
-  const [solar, setSolar] = useState(false)
-  // Once per minute is sufficient to track the terminator.
-  const minute = time ? Math.floor(time / 60000) * 60000 : undefined
-  const sun = useMemo(() => lighting(place, view, minute, solar), [place, view, minute, solar])
+  const time = useContext(SolarTime)
+  const sun = useMemo(() => lighting(body, view, time), [body, view, time])
+  const [horizon, setHorizon] = useState(false)
+  function showHorizon() {
+    const { lon } = sunlight(body, time)
+    // The two intersections of the terminator with the equator are ±90° away.
+    const nearer = lon + (wrap(view.lon - lon) < 180 ? 90 : -90)
+    flyTo(horizon ? initialView(place, mode) : { lon: nearer, lat: 0, tilt: view.tilt }, 560)
+    setHorizon(!horizon)
+  }
   const [image, setImage] = useState<Awaited<ReturnType<typeof texture>>>()
   const velocity = useRef({ x: 0, y: 0, t: 0 })
   const glide = useRef(0)
@@ -151,6 +161,7 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, time, animate = 
     const x = event.clientX - d.startX,
       y = event.clientY - d.startY
     if (!d.dragged && x * x + y * y < 20) return
+    setHorizon(false)
     d.dragged = true
     setMoving(true)
     const a = (view.tilt * Math.PI) / 180
@@ -185,12 +196,15 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, time, animate = 
       1 - ((event.clientY - box.top) * 2) / box.height,
       view,
     )
-    if (p) onPick?.(identify(body, p))
+    if (p) {
+      setHorizon(false)
+      onPick?.(identify(body, p))
+    }
   }
 
   return (
     <div
-      className={'globe-area ' + mode + ' ' + body + (solar ? ' solar-view' : '')}
+      className={'globe-area ' + mode + ' ' + body}
       style={
         {
           '--azimuth': (Math.atan2(-sun.y, sun.x) * 180) / Math.PI + 'deg',
@@ -264,9 +278,9 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, time, animate = 
         <div className="orbit-tools">
           <span>
             <Rotate3D size={16} />
-            {solar ? '模拟日照 · 拖动旋转' : '拖动旋转 · 点击选点'}
+            拖动旋转 · 点击选点
           </span>
-          {(dot.z < 0.45 || moving) && (
+          {!horizon && (dot.z < 0.45 || moving) && (
             <button
               aria-label="回到选中位置"
               title="回到选中位置"
@@ -279,12 +293,12 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, time, animate = 
           {mode === 'hero' && (
             <button
               className="tool-btn daylight"
-              title={solar ? '恢复展示光照' : '按所选时间模拟日照'}
-              aria-label="模拟日照"
-              aria-pressed={solar}
-              onClick={() => setSolar(!solar)}
+              title={horizon ? '回到选中位置' : '查看晨昏线'}
+              aria-label={horizon ? '回到选中位置' : '查看晨昏线'}
+              aria-pressed={horizon}
+              onClick={showHorizon}
             >
-              <SunMedium />
+              <Eclipse />
             </button>
           )}
           {onExpand && (

@@ -1,6 +1,6 @@
-import { radians, planets, wrap, type Body, type Place } from './planets'
+import { radians, planets, wrap, type Body } from './planets'
 import { project, type View } from './projection'
-import { sunlight } from './weather'
+import { sunlight } from './sun'
 
 type Texture = ImageData & { clouds?: ImageData; night?: ImageData }
 const maps = new Map<Body, Promise<Texture>>()
@@ -45,18 +45,11 @@ export function texture(body: Body, thumb = false) {
   return value
 }
 
-export type Lighting = { x: number; y: number; z: number; solar: boolean; cloudPhase: number }
-export function lighting(place: Place, view: View, time?: number, solar = false): Lighting {
-  if (time == null) return { x: -0.72, y: 0.54, z: 0.436, solar: false, cloudPhase: 0 }
-  const sun = sunlight(place.body, time)
-  const cloudPhase = wrap(time / 86400000, 90) / 90
-  if (solar) return { ...project(sun, view), solar, cloudPhase }
-  // Art light tracks the local solar elevation but keeps the map readable at midnight.
-  const elevation = project(sun, { ...place, tilt: 0 }).z
-  const z = 0.424 + 0.235 * elevation
-  const angle = 0.655 + 0.19 * Math.sin((place.lon - sun.lon) * radians)
-  const radial = Math.sqrt(1 - z * z)
-  return { x: -radial * Math.cos(angle), y: radial * Math.sin(angle), z, solar, cloudPhase }
+export type Lighting = ReturnType<typeof project> & { cloudPhase: number }
+export function lighting(body: Body, view: View, time: number): Lighting {
+  // Only the camera basis changes on drag. Both a geographic normal and the
+  // sun are transformed by project(), so their dot product is invariant.
+  return { ...project(sunlight(body, time), view), cloudPhase: wrap(time / 86400000, 90) / 90 }
 }
 function sat(t: number) {
   return Math.min(1, Math.max(0, t))
@@ -131,7 +124,7 @@ export function renderGlobe(
         const scale = relief / Math.sqrt(Math.max(0.025, 1 - north * north))
         incidence -= scale * (dx * (eastSun * forward - fwdSun * east) + dy * (northSun - dot * north))
       }
-      const day = smooth((dot + 0.124) * 4.2)
+      const day = smooth(0.5 + dot * (bare ? 75 : mars ? 8 : 5.7))
       let direct = day * (0.28 + 0.78 * Math.sqrt(sat(incidence)))
       // Intersect the sun ray with Saturn's equatorial ring plane.
       if (body === 'saturn' && Math.abs(northSun) > 0.002) {
@@ -143,15 +136,15 @@ export function renderGlobe(
         }
       }
       const rim = (haze * 0.6 + edge * 0.73 + edge * edge * 0.65) * (0.05 + direct)
-      const ambient = sun.solar ? 0.128 : 0.084
+      const ambient = 0.11 + 0.075 * (1 - day)
       let red = data[index],
         green = data[index + 1],
         blue = data[index + 2]
       if (mars) {
         const tone = ambient + direct
-        red = (red * 1.1 - 21) * tone + rim * 138 + 10 * (1 - day)
-        green = (green * 1.14 - 12) * tone + rim * 126
-        blue = (blue * 1.12 - 8) * tone + rim * 115 + 9 * (1 - day)
+        red = (red * 1.1 - 21) * tone + rim * 138 - 6 * (1 - day)
+        green = (green * 1.14 - 12) * tone + rim * 126 + 4 * (1 - day)
+        blue = (blue * 1.12 - 8) * tone + rim * 115 + 18 * (1 - day)
       } else if (clouds && night) {
         // Distinct material responses for ocean, land, clouds and city lights.
         const water = sat((blue - red - 12) * 0.034)
@@ -160,7 +153,13 @@ export function renderGlobe(
         const cu = Math.floor((u + 1 - sun.cloudPhase) * clouds.width) % clouds.width
         const cv = Math.min(clouds.height - 1, (v * clouds.height) | 0)
         const alpha = clouds.data[(cv * clouds.width + cu) * 4] / 270
-        const shade = clouds.data[(cv * clouds.width + ((cu + clouds.width - 3) % clouds.width)) * 4] / 760
+        const towardSun = Math.round(3 * (eastSun * forward - fwdSun * east))
+        const shadowV = Math.max(
+          0,
+          Math.min(clouds.height - 1, cv - Math.round(3 * (northSun - dot * north))),
+        )
+        const shade =
+          clouds.data[(shadowV * clouds.width + ((cu + clouds.width + towardSun) % clouds.width)) * 4] / 760
         const ground = direct * (1 - alpha) * (1 - shade) + ambient * 0.64
         const cloud = alpha * (direct * 240 + 18)
         const lamp =

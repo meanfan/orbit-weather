@@ -1,5 +1,6 @@
+import { sunlight } from './sun'
 import { meteo, weatherURL } from './meteo'
-import { clamp, planets, radians as rad, wrap, type Place, type Body } from './planets'
+import { clamp, planets, radians as rad, wrap, type Place } from './planets'
 
 export type Sky =
   'sun' | 'night' | 'dust' | 'haze' | 'cloud' | 'partly' | 'few' | 'storm' | 'rain' | 'snow' | 'wind' | 'fog'
@@ -35,7 +36,7 @@ export const compass = (deg: number) =>
   ['北', '东北', '东', '东南', '南', '西南', '西', '西北'][wrap(Math.round(deg / 45), 8)] + '风'
 const pad = (n: number) => String(n).padStart(2, '0')
 export const clock = (hour: number) =>
-  pad(wrap(Math.floor(hour), 24)) + ':' + pad(wrap(Math.floor(hour * 60), 60))
+  pad(wrap(Math.floor(hour), 24)) + ':' + pad(wrap(Math.floor(hour * 60 + 1e-7), 60))
 const daysOfWeek = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 function dailyLabel(start: number, i: number) {
   return i === 0 ? '今天' : i === 1 ? '明天' : daysOfWeek[(start + i) % 7]
@@ -57,34 +58,6 @@ const giants = {
   neptune: [-201, 285],
 } as const
 
-// East-positive subsolar longitude and seasonal declination. Other bodies use
-// the same approximate solar phase as their temperature model.
-export function sunlight(body: Body, now: number) {
-  const date = now / 86400000 - 10957.5
-  const info = planets[body]
-  const phase =
-    body === 'moon'
-      ? ((date - 5.26) * 360) / 29.53059 + 180
-      : body === 'mercury'
-        ? ((date - 42) * 24 * 360) / info.solarHours
-        : body === 'mars'
-          ? marsSol(now, 0) * 360 - 180
-          : body === 'earth'
-            ? (now / HOUR) * 15 - 180
-            : (date * 24 * 360) / info.solarHours
-  const meanAnomaly = (19.387 + 0.52402075 * date) * rad
-  const ls =
-    (270.3863 + 0.5240384 * date + 10.691 * Math.sin(meanAnomaly) + 0.623 * Math.sin(2 * meanAnomaly)) * rad
-  const dec =
-    body === 'mars'
-      ? Math.asin(0.425 * Math.sin(ls))
-      : body === 'earth'
-        ? 0.409 * Math.sin(((date - 79) * Math.PI * 2) / 365.25)
-        : 0
-
-  return { lat: dec / rad, lon: 180 - wrap(phase + 180), ls, meanAnomaly }
-}
-
 export function model(place: Place, now: number): Forecast {
   const { body, lat, lon } = place,
     info = planets[body]
@@ -100,7 +73,10 @@ export function model(place: Place, now: number): Forecast {
     const date = epoch + (offset * (body === 'mars' ? 1.0274912517 : 1)) / 24
     const time = now + offset * HOUR * (body === 'mars' ? 1.0274912517 : 1)
     const sunPosition = sunlight(body, time)
-    const { ls, meanAnomaly } = sunPosition
+    // Keep Mars seasonal terms for pressure and temperature, independent of rendering.
+    const meanAnomaly = (19.387 + 0.52402075 * date) * rad
+    const ls =
+      (270.3863 + 0.5240384 * date + 10.691 * Math.sin(meanAnomaly) + 0.623 * Math.sin(2 * meanAnomaly)) * rad
     const dec = sunPosition.lat * rad
     const hourAngle = wrap(lon - sunPosition.lon + 180) - 180
     const exposure = Math.cos(latR) * Math.cos(dec)

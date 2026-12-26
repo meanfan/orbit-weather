@@ -1,3 +1,5 @@
+import { sunlight } from '../src/sun'
+import { lighting } from '../src/renderer'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { project, pick } from '../src/projection'
@@ -112,14 +114,13 @@ test('temperature and wind units follow preferences', () => {
 })
 
 test('illumination at the selected point agrees with modeled day and night, even after rotation', async () => {
-  const { lighting } = await import('../src/renderer')
   const time = Date.UTC(2026, 10, 25, 4, 36)
   for (const body of bodies) {
     const place = sites(body)[0]
     const view = { lon: 171, lat: -42, tilt: 12 }
     const p = project(place, view)
     for (const hour of model(place, time).hours) {
-      const sun = lighting(place, view, hour.time, true)
+      const sun = lighting(place.body, view, hour.time)
       assert.ok(Math.abs(Math.hypot(sun.x, sun.y, sun.z) - 1) < 1e-7)
       assert.equal(sun.x * p.x + sun.y * p.y + sun.z * p.z > 0, hour.day)
     }
@@ -132,4 +133,42 @@ test('the same Mars forecast slot stays fixed across refreshes and uses Martian 
   assert.ok(Math.abs(a[3].time - b[3].time) < 2)
   assert.ok(Math.abs(a[3].time - a[2].time - 3600000 * 1.0274912517) < 2)
   assert.equal(a.find((h) => h.label === '00:00')?.tomorrow, true)
+})
+
+// NASA/JPL Horizons (https://ssd.jpl.nasa.gov/api/horizons.api), observer
+// quantities 15 and 21 at 2026-06-21 12:00 UT. Observed from Earth, except Earth
+// from the Moon. References converted to east-positive planetocentric degrees
+// using target radii. Subtract the one-way light time to get the emission epoch.
+test('subsolar coordinates agree with independent Horizons samples', () => {
+  const reference = [
+    ['mercury', 6.0761125, 123.04694, -0.01246],
+    ['venus', 9.26306462, 131.2199, -1.88746],
+    ['earth', 0.02146082, 0.45954, 23.43785],
+    ['moon', 0.021465, 102.27287, 1.36616],
+    ['mars', 17.74444466, -145.21704, -20.38235],
+    ['jupiter', 51.13472685, 147.96482, 0.76738],
+    ['saturn', 80.27422675, -52.90753, -6.14201],
+    ['uranus', 169.3303395, -87.2309, 72.21153],
+    ['neptune', 248.98454846, 144.3547, -19.15264],
+  ] as const
+  for (const [body, minutes, lon, lat] of reference) {
+    const sun = sunlight(body, Date.UTC(2026, 5, 21, 12) - minutes * 60000)
+    assert.ok(Math.abs(wrap(sun.lon - lon + 180) - 180) < 0.1, body + ' longitude')
+    assert.ok(Math.abs(sun.lat - lat) < 0.01, body + ' latitude')
+  }
+})
+
+test('moving and tilting the camera never changes the sunlight on a given geographic point', () => {
+  const time = Date.UTC(2026, 11, 26, 17, 20)
+  for (const body of bodies) {
+    const point = sites(body)[0]
+    const center = lighting(body, { ...point, tilt: 0 }, time).z
+    for (const lon of [-180, -126, 0, 83, 180])
+      for (const lat of [-90, -25, 0, 30, 90]) {
+        const view = { lon, lat, tilt: 14 }
+        const p = project(point, view)
+        const s = lighting(body, view, time)
+        assert.ok(Math.abs(center - (p.x * s.x + p.y * s.y + p.z * s.z)) < 1e-12)
+      }
+  }
 })

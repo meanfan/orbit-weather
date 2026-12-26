@@ -539,10 +539,9 @@ h1 span {
 }
 .card {
   position: relative;
-  background: linear-gradient(112deg, #1b202dd6, #131824e6);
+  isolation: isolate;
   border: 1px solid var(--edge);
   border-radius: 22px;
-
   min-width: 0;
 }
 h2 {

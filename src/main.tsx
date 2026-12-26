@@ -1,16 +1,19 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChevronDown, CircleHelp, Clock3, Info, MapPin, Orbit, Settings, Star } from 'lucide-react'
-import { Globe } from './Globe'
+import { Globe, SolarTime } from './Globe'
 import { Hourly, Metrics, Week } from './Forecast'
 import { Symbol } from './Symbol'
 import { Popup, type Modal } from './Popup'
 import { planets, initial, formatCoords, key, type Place } from './planets'
+import { sunlight } from './sun'
+import { project } from './projection'
 import { temp, clock, type Units } from './weather'
 import { useStored, useWeather } from './useWeather'
 import { Atmosphere } from './Atmosphere'
 import './style.css'
 import './scene.css'
+import './forecast-scene.css'
 
 function App() {
   const [place, setPlace] = useStored('place', initial)
@@ -28,7 +31,7 @@ function App() {
   }, [])
   const animate = motion && !reduced
   const [preview, setPreview] = useState(0)
-  const { data, retry } = useWeather(place)
+  const { data, retry, now } = useWeather(place)
   const { body } = place
   const planet = planets[body]
   const favorite = favorites.some((f) => key(f) === key(place))
@@ -39,6 +42,16 @@ function App() {
   )
   const hour = data.hours[selected]
   const day = data.days[hour.tomorrow ? 1 : 0]
+  const time = selected ? hour.time : now
+  const elevation = project(sunlight(body, time), { ...place, tilt: 0 }).z
+  const scene = {
+    body,
+    sky: hour.sky,
+    day: hour.day,
+    twilight: elevation > -0.21 && elevation < 0.16,
+    wind: hour.wind,
+    animate: animate && !modal,
+  }
   function selectHour(i: number) {
     setPreview(i ? data.hours[i].time : 0)
   }
@@ -78,169 +91,172 @@ function App() {
   }[data.source]
   const summary = temp(hour.temp, units)
   return (
-    <div className={animate ? 'app' : 'app still'} style={{ '--accent': planet.color } as CSSProperties}>
-      <header className="shell">
-        <div className="brand">
-          <img src="/mark.svg" width="42" height="42" alt="" />
-          星际天气
-        </div>
-        <nav>
-          <button
-            className="switch"
-            onClick={() => setModal({ type: 'planets' })}
-            title="切换星球 (Ctrl / ⌘ + K)"
-          >
-            <Orbit size={19} />
-            切换星球
-            <ChevronDown size={15} />
-          </button>
-          <button
-            className={'icon-btn' + (favorite ? ' saved' : '')}
-            aria-label="收藏地点"
-            title="收藏地点"
-            onClick={() => setModal({ type: 'favorites' })}
-          >
-            <Star fill={favorite ? 'currentColor' : 'none'} />
-          </button>
-          <button
-            className="icon-btn"
-            aria-label="设置"
-            title="设置"
-            onClick={() => setModal({ type: 'settings' })}
-          >
-            <Settings />
-          </button>
-        </nav>
-      </header>
-      <main className="shell">
-        <section className="hero">
-          <Atmosphere
-            body={body}
-            sky={hour.sky}
-            day={hour.day}
-            wind={hour.wind}
-            animate={animate && !modal}
-          />
-          <div className="overview">
-            <h1>
-              {planet.name}
-              <span>{body}</span>
-            </h1>
-            <div className="where">
-              <button onClick={openMap} title="选择位置">
-                <MapPin size={20} />
-                <span>{place.name}</span>
-                <ChevronDown size={16} />
-              </button>
-              <span className="coords">{formatCoords(place)}</span>
-            </div>
-            <div className="current" aria-live="polite">
-              <div
-                className={'temperature' + (summary.replace(/°| K/, '').length > 3 ? ' long' : '')}
-                aria-label={summary + (units.temp === 'K' ? '' : units.temp.slice(-1))}
-              >
-                <span>{summary.replace(/°| K/, '')}</span>
-                <sup className={units.temp === 'K' ? 'k' : ''}>
-                  {units.temp === 'K' ? 'K' : '°'}
-                  {units.temp === '°F' && <small>F</small>}
-                </sup>
-              </div>
-              <div className="conditions">
-                <div>
-                  <Symbol sky={hour.sky} size={44} />
-                  {hour.desc}
-                </div>
-                <p>
-                  最高 {temp(day.high, units)}
-                  <span />
-                  最低 {temp(day.low, units)}
-                </p>
-              </div>
-            </div>
-            <div className="meta">
-              <span>
-                <Clock3 size={16} />
-                {selected
-                  ? (hour.tomorrow ? '明天 ' : '今天 ') + hour.label
-                  : data.timeLabel + ' ' + clock(data.hour)}
-              </span>
-              {selected > 0 && (
-                <button className="back-live" onClick={() => selectHour(0)}>
-                  回到现在
+    <SolarTime.Provider value={time}>
+      <div className={animate ? 'app' : 'app still'} style={{ '--accent': planet.color } as CSSProperties}>
+        <header className="shell">
+          <div className="brand">
+            <img src="/mark.svg" width="42" height="42" alt="" />
+            星际天气
+          </div>
+          <nav>
+            <button
+              className="switch"
+              onClick={() => setModal({ type: 'planets' })}
+              title="切换星球 (Ctrl / ⌘ + K)"
+            >
+              <Orbit size={19} />
+              切换星球
+              <ChevronDown size={15} />
+            </button>
+            <button
+              className={'icon-btn' + (favorite ? ' saved' : '')}
+              aria-label="收藏地点"
+              title="收藏地点"
+              onClick={() => setModal({ type: 'favorites' })}
+            >
+              <Star fill={favorite ? 'currentColor' : 'none'} />
+            </button>
+            <button
+              className="icon-btn"
+              aria-label="设置"
+              title="设置"
+              onClick={() => setModal({ type: 'settings' })}
+            >
+              <Settings />
+            </button>
+          </nav>
+        </header>
+        <main className="shell">
+          <section className="hero">
+            <Atmosphere {...scene} />
+            <div className="overview">
+              <h1>
+                {planet.name}
+                <span>{body}</span>
+              </h1>
+              <div className="where">
+                <button onClick={openMap} title="选择位置">
+                  <MapPin size={20} />
+                  <span>{place.name}</span>
+                  <ChevronDown size={16} />
                 </button>
-              )}
-              <b />
-              <button onClick={() => setModal({ type: 'about' })} title="数据来源与计算方式">
-                <i className={data.source} />
-                {status}
-                <Info size={14} />
-              </button>
+                <span className="coords">{formatCoords(place)}</span>
+              </div>
+              <div className="current" aria-live="polite">
+                <div
+                  className={'temperature' + (summary.replace(/°| K/, '').length > 3 ? ' long' : '')}
+                  aria-label={summary + (units.temp === 'K' ? '' : units.temp.slice(-1))}
+                >
+                  <span>{summary.replace(/°| K/, '')}</span>
+                  <sup className={units.temp === 'K' ? 'k' : ''}>
+                    {units.temp === 'K' ? 'K' : '°'}
+                    {units.temp === '°F' && <small>F</small>}
+                  </sup>
+                </div>
+                <div className="conditions">
+                  <div>
+                    <Symbol sky={hour.sky} size={44} />
+                    {hour.desc}
+                  </div>
+                  <p>
+                    最高 {temp(day.high, units)}
+                    <span />
+                    最低 {temp(day.low, units)}
+                  </p>
+                </div>
+              </div>
+              <div className="meta">
+                <span>
+                  <Clock3 size={16} />
+                  {selected
+                    ? (hour.tomorrow ? '明天 ' : '今天 ') + hour.label
+                    : data.timeLabel + ' ' + clock(data.hour)}
+                </span>
+                {selected > 0 && (
+                  <button className="back-live" onClick={() => selectHour(0)}>
+                    回到现在
+                  </button>
+                )}
+                <b />
+                <button onClick={() => setModal({ type: 'about' })} title="数据来源与计算方式">
+                  <i className={data.source} />
+                  {status}
+                  <Info size={14} />
+                </button>
+              </div>
+            </div>
+            <div className="planet-stage">
+              <div className="trajectory" aria-hidden="true">
+                <svg viewBox="0 0 1000 480" fill="none">
+                  <defs>
+                    <linearGradient id="orbit">
+                      <stop stopColor="white" stopOpacity="0" />
+                      <stop offset=".25" stopColor="white" stopOpacity=".24" />
+                      <stop offset=".72" stopColor="white" stopOpacity=".26" />
+                      <stop offset="1" stopColor="white" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <path d="M6 453 Q356 132 995 35" stroke="url(#orbit)" strokeWidth=".9" />
+                  <circle cx="221" cy="293.6" r="3" fill="#fff" opacity=".8" />
+                </svg>
+              </div>
+              <Globe
+                key={body + revision}
+                place={place}
+                onPick={pick}
+                onExpand={openMap}
+                animate={animate && !modal}
+              />
+            </div>
+          </section>
+          <div
+            className="forecast"
+            data-body={body}
+            data-sky={hour.sky}
+            data-phase={hour.day ? 'day' : 'night'}
+          >
+            <Atmosphere {...scene} forecast />
+            <Hourly key={key(place)} {...props} selected={selected} onSelect={selectHour} />
+            <div className="lower">
+              <Week key={key(place)} {...props} />
+              <Metrics
+                {...props}
+                currentOnly={!!selected && hour.pressure == null}
+                data={selected && hour.pressure != null ? { ...data, ...hour } : data}
+              />
             </div>
           </div>
-          <div className="planet-stage">
-            <div className="trajectory" aria-hidden="true">
-              <svg viewBox="0 0 1000 480" fill="none">
-                <defs>
-                  <linearGradient id="orbit">
-                    <stop stopColor="white" stopOpacity="0" />
-                    <stop offset=".25" stopColor="white" stopOpacity=".24" />
-                    <stop offset=".72" stopColor="white" stopOpacity=".26" />
-                    <stop offset="1" stopColor="white" stopOpacity="0" />
-                  </linearGradient>
-                </defs>
-                <path d="M6 453 Q356 132 995 35" stroke="url(#orbit)" strokeWidth=".9" />
-                <circle cx="221" cy="293.6" r="3" fill="#fff" opacity=".8" />
-              </svg>
-            </div>
-            <Globe
-              key={body + revision}
-              place={place}
-              onPick={pick}
-              onExpand={openMap}
-              time={hour.time}
-              animate={animate && !modal}
-            />
-          </div>
-        </section>
-        <Hourly key={key(place)} {...props} selected={selected} onSelect={selectHour} />
-        <div className="lower">
-          <Week key={key(place)} {...props} />
-          <Metrics
-            {...props}
-            currentOnly={!!selected && hour.pressure == null}
-            data={selected && hour.pressure != null ? { ...data, ...hour } : data}
+          <footer>
+            <span>
+              {planet.name} · {planet.gas ? '1 bar 参考气压层' : planet.bare ? '地表温度' : status}
+              {body === 'mars' ? ' · 每火星日约 24 小时 39 分' : ''}
+            </span>
+            <button onClick={() => setModal({ type: 'about' })}>
+              <CircleHelp size={15} />
+              数据来源与说明
+            </button>
+          </footer>
+        </main>
+        {modal && (
+          <Popup
+            {...{
+              modal,
+              setModal,
+              place,
+              choose,
+              units,
+              setUnits,
+              motion,
+              setMotion,
+              favorites,
+              setFavorites,
+              data,
+              retry,
+            }}
           />
-        </div>
-        <footer>
-          <span>
-            {planet.name} · {planet.gas ? '1 bar 参考气压层' : planet.bare ? '地表温度' : status}
-            {body === 'mars' ? ' · 每火星日约 24 小时 39 分' : ''}
-          </span>
-          <button onClick={() => setModal({ type: 'about' })}>
-            <CircleHelp size={15} />
-            数据来源与说明
-          </button>
-        </footer>
-      </main>
-      {modal && (
-        <Popup
-          {...{
-            modal,
-            setModal,
-            place,
-            choose,
-            units,
-            setUnits,
-            motion,
-            setMotion,
-            favorites,
-            setFavorites,
-            data,
-            retry,
-          }}
-        />
-      )}
-    </div>
+        )}
+      </div>
+    </SolarTime.Provider>
   )
 }
 createRoot(document.getElementById('root')!).render(<App />)

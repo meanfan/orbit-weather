@@ -184,7 +184,6 @@
   transition: none !important;
 }
 .hourly {
-  background: linear-gradient(125deg, rgba(29, 32, 48, 0.74), rgba(18, 22, 34, 0.84));
   border-color: #fff2;
   box-shadow:
     inset 0 1px 0 #ffffff08,
@@ -251,12 +250,9 @@
     --size: min(63vw, 300px);
   }
 }
-.globe-area:not(.small) .atmosphere {
+.globe-area .atmosphere {
   transform: rotate(calc(var(--azimuth) + 144deg));
   opacity: var(--shine);
-  transition:
-    transform 0.64s,
-    opacity 0.5s;
 }
 .globe-area:not(.small) .sphere:before {
   inset: 1%;
@@ -269,53 +265,6 @@
     -3px -3px 8px #86caff8a,
     -6px -6px 35px #388dff8a,
     -16px -12px 92px #0c75ff73;
-}
-.corona {
-  pointer-events: none;
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  transform: rotate(var(--azimuth));
-  opacity: var(--shine);
-  transition: transform 0.75s ease-out;
-}
-.corona i {
-  position: absolute;
-  inset: 50% auto auto 100%;
-  width: 76%;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%) rotate(calc(-1 * var(--azimuth)));
-  background: radial-gradient(
-    closest-side,
-    #fff 0%,
-    #fffcedeb 2%,
-    var(--accent) 6%,
-    color-mix(in srgb, var(--accent) 32%, transparent) 19%,
-    transparent 96%
-  );
-  animation: breathing 6s ease-in-out infinite alternate;
-}
-.corona i:after,
-.corona i:before {
-  content: '';
-  position: absolute;
-  inset: -20%;
-  background: radial-gradient(ellipse closest-side, #fff, transparent);
-  transform: scale(0.82, 0.008);
-}
-.corona i:after {
-  transform: rotate(-36deg) scale(0.38, 0.009);
-}
-.solar-view .corona {
-  display: none;
-}
-@keyframes breathing {
-  from {
-    opacity: 0.84;
-  }
-  to {
-    opacity: 1;
-  }
 }
 .sphere:after {
   content: '';
@@ -441,4 +390,30 @@
   .weather-world .ground {
     mask-image: linear-gradient(#000 16%, transparent 69%);
   }
+}
+
+/* The camera never drives this exposure. Twilight is tied to the selected site. */
+.hero > .mars.night-side .airlight {
+  background:
+    radial-gradient(ellipse 67% 30% at 62% 70%, #fb976b7a, #9b435759 46%, transparent 80%),
+    radial-gradient(ellipse at 70% 38%, #33317675, transparent 62%);
+}
+.hero > .mars.night-side .vapour div:first-child {
+  background: radial-gradient(ellipse at 61% 71%, #e9946c 0%, #95587b 35%, transparent 65%);
+}
+.hero > .weather-world.twilight:not(.mercury, .moon) .airlight {
+  background:
+    radial-gradient(ellipse 63% 23% at 62% 67%, #ffc486e6 0%, #e478526b 36%, transparent 81%),
+    linear-gradient(160deg, transparent, #43376280, transparent);
+  opacity: 1;
+}
+.sphere .atmosphere:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: -9px -7px 40px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.small .atmosphere:after {
+  display: none;
 }

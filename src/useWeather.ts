@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { key, type Place } from './planets'
-import { earthWeather, model, type Forecast } from './weather'
+import { sunlight } from './sun'
+import { project } from './projection'
+import { earthWeather, model, type Forecast, type Hour } from './weather'
 
 export function load<T>(name: string, initial: T): T {
   try {
@@ -23,6 +25,14 @@ export function useStored<T>(name: string, value: T) {
 }
 
 type Snapshot = { id: string; data: Forecast; at: number }
+// Cached observations and 15-minute forecast refreshes must never freeze sunrise.
+function localSky(h: Hour, place: Place, time: number): Hour {
+  const day = project(sunlight(place.body, time), { ...place, tilt: 0 }).z > 0
+  if (h.sky === 'night' || h.sky === 'sun')
+    return { ...h, time, day, sky: day ? 'sun' : 'night', desc: day ? '晴朗' : '晴夜' }
+  if (h.sky === 'partly' || h.sky === 'few') return { ...h, time, day, sky: day ? 'partly' : 'few' }
+  return { ...h, time, day }
+}
 export function useWeather(place: Place) {
   const [now, setNow] = useState(Date.now)
   const [refresh, setRefresh] = useState(0)
@@ -79,12 +89,20 @@ export function useWeather(place: Place) {
   }, [id, place, quarter, refresh])
   let data = model(place, now)
   if (place.body === 'earth') {
-    if (result?.id === id && result.data.source !== 'offline')
-      data = { ...result.data, hour: result.data.hour + (now - result.at) / 3600000 }
-    else if (result?.id !== id) data.source = 'loading'
+    if (result?.id === id && result.data.source !== 'offline') {
+      const hours = result.data.hours.map((h, i) => localSky(h, place, i === 0 ? now : h.time))
+      data = {
+        ...result.data,
+        sky: hours[0].sky,
+        desc: hours[0].desc,
+        hours,
+        hour: result.data.hour + (now - result.at) / 3600000,
+      }
+    } else if (result?.id !== id) data.source = 'loading'
   }
   return {
     data,
+    now,
     retry: () => {
       setResult(null)
       setRefresh((n) => n + 1)
