@@ -50,7 +50,7 @@ xcodebuild -project "$project" -scheme App -configuration Release -sdk iphoneos 
 app="$work/build/Build/Products/Release-iphoneos/App.app"
 test -f "$app/public/index.html"
 test -f "$app/public/maps/mars.jpg"
-xcrun lipo -verify_arch arm64 "$app/App"
+xcrun lipo "$app/App" -verify_arch arm64
 if [[ "$kind" == signed ]]; then
   test -f "$app/embedded.mobileprovision"
   codesign --verify --deep --strict "$app"
