@@ -63,7 +63,7 @@ public class SystemBarsTest {
                     (() => {
                       const app = document.querySelector('.app')
                       const sky = document.querySelector('.weather-world canvas')
-                      if (!app || !sky) return 'not loaded'
+                      if (!app || !sky || getComputedStyle(sky.parentElement).opacity !== '1') return 'not loaded'
                       const style = getComputedStyle(app)
                       const actual = ['Top','Right','Bottom','Left'].map(side => parseFloat(style['padding'+side]) * devicePixelRatio)
                       const expected = [%d,%d,%d,%d]
@@ -121,11 +121,41 @@ public class SystemBarsTest {
         waitForPanel(scene, to);
     }
 
+    private static void resumeAtForecast(ActivityScenario<MainActivity> scene) throws Exception {
+        // Sample every visible frame around onStop/onResume, including the first one back.
+        evaluate(scene, """
+            (() => {
+              scrollTo(0, document.body.scrollHeight)
+              const world = document.querySelector('.weather-world')
+              const canvas = world.querySelector('canvas')
+              let intact = true
+              function check() {
+                if (!document.hidden) {
+                  intact &&= canvas.isConnected && canvas.width > 0 && canvas.height > 0 &&
+                    getComputedStyle(world).opacity === '1'
+                }
+                frame = requestAnimationFrame(check)
+              }
+              let frame = requestAnimationFrame(check)
+              window.finishResumeCheck = () => {
+                cancelAnimationFrame(frame)
+                return intact && scrollY > 0
+              }
+            })()
+            """);
+        scene.moveToState(Lifecycle.State.CREATED);
+        scene.moveToState(Lifecycle.State.RESUMED);
+        waitForLayout(scene, false, false);
+        assertEquals("Weather background stayed visible after resume", "true", evaluate(scene, "finishResumeCheck()"));
+        evaluate(scene, "scrollTo(0, 0)");
+    }
+
     @Test
     public void fullscreenRotationAndSystemBackKeepWeatherInForeground() throws Exception {
         try (ActivityScenario<MainActivity> scene = ActivityScenario.launch(MainActivity.class)) {
             scene.onActivity(a -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
             waitForLayout(scene, false, false);
+            resumeAtForecast(scene);
             tap(scene, "设置", "Settings");
             tap(scene, "全屏隐藏", "Fullscreen");
             waitForLayout(scene, true, false);

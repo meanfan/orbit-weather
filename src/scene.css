@@ -3,10 +3,15 @@
   inset: 0;
   overflow: hidden;
   background: #090f20;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
   pointer-events: none;
   z-index: -2;
   --px: 0px;
   --py: 0px;
+}
+.weather-world[data-ready] {
+  opacity: 1;
 }
 .weather-world > * {
   position: absolute;
@@ -462,8 +467,8 @@
     transform: translate3d(0, 0, 0);
   }
 }
-.weather-world.paused *,
-.weather-world.paused *::after {
+.weather-world:is(.paused, [data-suspended], :not([data-ready])) *,
+.weather-world:is(.paused, [data-suspended], :not([data-ready])) *::after {
   animation-play-state: paused;
 }
 .tool-btn.locate {

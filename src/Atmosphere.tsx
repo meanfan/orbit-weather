@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { planets, type Body } from './planets'
 import type { Sky } from './weather'
 import { exposure } from './exposure'
@@ -14,6 +14,37 @@ type Weather = {
   enhanced: boolean
   temperature: number
 }
+type Speck = { x: number; y: number; scale: number; phase: number }
+
+// Unmasked light and clouds can be much brighter than the finished landscape.
+// Reveal the first scene as a unit. Never hide it again on resume or refresh.
+function useFirstScene(ground: boolean, vapour: boolean, clouds: boolean) {
+  const [ready, setReady] = useState(false)
+  useLayoutEffect(() => {
+    if (ready) return
+    let active = true
+    async function decode(src: string, mask = false) {
+      const image = new Image()
+      // Match the anonymous CORS request used by CSS masks.
+      if (mask) image.crossOrigin = 'anonymous'
+      image.src = src
+      await image.decode()
+    }
+    const images = [decode('/sky.webp')]
+    if (ground) images.push(decode('/maps/horizon.webp'))
+    if (vapour) images.push(decode('/maps/vapour.webp', true))
+    if (clouds) images.push(decode('/maps/cumulus.webp'))
+    // A missing optional texture should not suppress the rest of the scene.
+    Promise.allSettled(images).then(() => {
+      if (active) setReady(true)
+    })
+    return () => {
+      active = false
+    }
+  }, [ready, ground, vapour, clouds])
+  return ready
+}
+
 const density: Record<Sky, number> = {
   sun: 0.27,
   night: 0.19,
@@ -33,6 +64,7 @@ const density: Record<Sky, number> = {
 export function Atmosphere({ body, sky, day, wind, animate, twilight, enhanced, temperature }: Weather) {
   const layer = useRef<HTMLDivElement>(null)
   const particles = useRef<HTMLCanvasElement>(null)
+  const field = useRef({ specks: [] as Speck[], elapsed: 0 })
   const planet = planets[body]
   const sand = body === 'mars'
   const rain = (sky === 'rain' || sky === 'storm') && body === 'earth'
@@ -62,24 +94,27 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, enhanced, 
       : sky === 'storm'
         ? '#a3a9ff'
         : planet.color
-  useEffect(() => {
+  const ground = sand || !!planet.bare
+  const clouds = bank > 0 && !storm
+  const ready = useFirstScene(ground, !planet.bare || storm, clouds)
+  useLayoutEffect(() => {
     const root = layer.current!
     const canvas = particles.current!
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     let width = 0,
       height = 0,
+      count = 0,
       id = 0,
-      start = 0,
-      elapsed = 0,
       last = 0,
-      visible = true
+      visible = true,
+      away = false
     // Depth controls velocity, apparent size and opacity in the same direction.
     // Keep the simulation in viewport space, independent of document scroll.
     const base =
       (rain ? (sky === 'storm' ? 290 : 205) : snow ? 195 : storm ? 295 : drift ? 108 : 57) *
       (1 + squall * 0.36)
-    const specks: { x: number; y: number; scale: number; phase: number }[] = []
+    const { specks } = field.current
     function wrap(n: number, size: number) {
       return ((n % size) + size) % size
     }
@@ -94,7 +129,8 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, enhanced, 
       ctx.fillStyle = snow ? '#f5fbff' : dust ? '#ffcd8d' : '#cee5ff'
       ctx.strokeStyle = rain ? '#c3e3ff' : dust ? '#ffc381' : tint
       ctx.lineCap = 'round'
-      for (const s of specks) {
+      for (let i = 0; i < count; i++) {
+        const s = specks[i]
         const a = s.scale
         const wave = Math.sin(t * (0.8 + a) + s.phase)
         let x = s.x * (width + 80),
@@ -145,20 +181,20 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, enhanced, 
     }
     function tick(now: number) {
       if (now - last >= (rain || snow || storm ? 32 : drift ? 44 : 82)) {
-        elapsed += Math.min(125, now - start) * 0.001
-        start = last = now
-        draw(elapsed)
+        field.current.elapsed += Math.min(100, now - last) * 0.001
+        last = now
+        draw(field.current.elapsed)
       }
       id = requestAnimationFrame(tick)
     }
-    function sync() {
-      cancelAnimationFrame(id)
-      if (animate && visible && !document.hidden) id = requestAnimationFrame(tick)
-    }
-    const obs = new ResizeObserver(() => {
-      width = canvas.clientWidth
-      height = canvas.clientHeight
-      const count = Math.ceil(base * Math.min(3.3, Math.max(0.6, (width * height) / 330000)))
+    const paint = () => {
+      const w = canvas.clientWidth,
+        h = canvas.clientHeight
+      // WebViews can briefly report zero size while the app is backgrounded.
+      if (!w || !h || away || document.hidden) return
+      width = w
+      height = h
+      count = Math.ceil(base * Math.min(3.3, Math.max(0.6, (width * height) / 330000)))
       while (specks.length < count) {
         specks.push({
           x: Math.random(),
@@ -167,17 +203,41 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, enhanced, 
           phase: Math.random() * Math.PI * 2,
         })
       }
-      specks.length = count
       const scale = Math.min(devicePixelRatio, 1.5, 1700 / Math.max(width, height, 1))
-      canvas.width = Math.round(width * scale)
-      canvas.height = Math.round(height * scale)
+      // Even a same-size assignment clears the backing store.
+      const pixelsX = Math.round(width * scale),
+        pixelsY = Math.round(height * scale)
+      if (canvas.width !== pixelsX) canvas.width = pixelsX
+      if (canvas.height !== pixelsY) canvas.height = pixelsY
       ctx.setTransform(scale, 0, 0, scale, 0, 0)
-      draw(elapsed)
+      draw(field.current.elapsed)
+    }
+    function sync() {
+      cancelAnimationFrame(id)
+      const suspended = away || document.hidden || !visible
+      root.toggleAttribute('data-suspended', suspended)
+      if (suspended) return
+      paint()
+      last = performance.now()
+      if (animate) id = requestAnimationFrame(tick)
+    }
+    function hide() {
+      away = true
+      sync()
+    }
+    function show() {
+      away = false
+      sync()
+    }
+    const obs = new ResizeObserver(() => {
+      if (canvas.clientWidth !== width || canvas.clientHeight !== height) paint()
     })
     const view = new IntersectionObserver(([entry]) => {
+      if (visible === entry.isIntersecting) return
       visible = entry.isIntersecting
       sync()
     })
+    sync()
     obs.observe(canvas)
     view.observe(root)
     function parallax(event: PointerEvent) {
@@ -186,12 +246,18 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, enhanced, 
       root.style.setProperty('--py', (event.clientY / innerHeight - 0.5) * 16 + 'px')
     }
     if (animate) window.addEventListener('pointermove', parallax)
+    window.addEventListener('pagehide', hide)
+    window.addEventListener('pageshow', show)
+    canvas.addEventListener('contextrestored', paint)
     document.addEventListener('visibilitychange', sync)
     return () => {
       cancelAnimationFrame(id)
       obs.disconnect()
       view.disconnect()
       window.removeEventListener('pointermove', parallax)
+      window.removeEventListener('pagehide', hide)
+      window.removeEventListener('pageshow', show)
+      canvas.removeEventListener('contextrestored', paint)
       document.removeEventListener('visibilitychange', sync)
       root.style.removeProperty('--px')
       root.style.removeProperty('--py')
@@ -201,6 +267,7 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, enhanced, 
   return (
     <div
       ref={layer}
+      data-ready={ready || undefined}
       aria-hidden="true"
       className={
         'weather-world ' +
@@ -232,9 +299,9 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, enhanced, 
           <div />
         </div>
       )}
-      {bank > 0 && !storm && <div className="cloud-bank" />}
+      {clouds && <div className="cloud-bank" />}
       {sky === 'storm' && <div className="distant-flash" />}
-      {(sand || planet.bare) && <div className="ground" />}
+      {ground && <div className="ground" />}
       {storm && (
         <div className="sand-plumes">
           <i />

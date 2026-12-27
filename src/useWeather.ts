@@ -25,6 +25,22 @@ export function useStored<T>(name: string, value: T) {
 }
 
 type Snapshot = { id: string; data: Forecast; at: number }
+function recentWeather(id: string, now: number): Snapshot | null {
+  const last = load<Snapshot | null>('last-weather', null)
+  if (
+    last?.id !== id ||
+    !Number.isFinite(last.at) ||
+    last.at > now ||
+    now - last.at >= 3600000 ||
+    !Array.isArray(last.data?.hours) ||
+    !Number.isFinite(last.data.hours[0]?.time) ||
+    !Array.isArray(last.data.days) ||
+    last.data.days.length < 2
+  )
+    return null
+  return { ...last, data: { ...last.data, source: 'cache' } }
+}
+
 // Cached observations and 15-minute forecast refreshes must never freeze sunrise.
 function localSky(h: Hour, place: Place, time: number): Hour {
   const day = project(sunlight(place.body, time), { ...place, tilt: 0 }).z > 0
@@ -36,8 +52,9 @@ function localSky(h: Hour, place: Place, time: number): Hour {
 export function useWeather(place: Place) {
   const [now, setNow] = useState(Date.now)
   const [refresh, setRefresh] = useState(0)
-  const [result, setResult] = useState<Snapshot | null>(null)
   const id = key(place)
+  // Start a restored Earth session with its actual weather while the request is in flight.
+  const [result, setResult] = useState(() => (place.body === 'earth' ? recentWeather(id, now) : null))
   const quarter = Math.floor(now / 900000)
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 15000)
@@ -70,14 +87,8 @@ export function useWeather(place: Place) {
       .then((data) => update(data))
       .catch(() => {
         if (ignore) return
-        const last = load<Snapshot | null>('last-weather', null)
-        if (
-          last &&
-          last.id === id &&
-          Number.isFinite(last.data.hours[0]?.time) &&
-          Date.now() - last.at < 3600000
-        )
-          update({ ...last.data, source: 'cache' }, last.at)
+        const last = recentWeather(id, Date.now())
+        if (last) update(last.data, last.at)
         else update(model(place, Date.now()))
       })
       .finally(() => clearTimeout(timeout))

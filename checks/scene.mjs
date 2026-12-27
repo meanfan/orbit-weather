@@ -105,6 +105,53 @@ async function checkDrag(page) {
   console.log(gpu ? 'WebGL2' : 'Canvas', 'drag, mean brightness fluctuation', flicker.toFixed(3))
 }
 
+async function checkFirstScene(page) {
+  const terrain = Promise.withResolvers()
+  const hold = async (route) => {
+    await terrain.promise
+    await route.continue()
+  }
+  await page.route('**/maps/horizon.webp', hold)
+  try {
+    await page.goto(base, { waitUntil: 'domcontentloaded' })
+    await page.locator('.weather-world .ground').waitFor()
+    const early = await page.locator('.weather-world').evaluate((world) => {
+      const canvas = world.querySelector('canvas')
+      return {
+        opacity: getComputedStyle(world).opacity,
+        sized: canvas.width === canvas.clientWidth && canvas.height === canvas.clientHeight,
+      }
+    })
+    assert.deepEqual(early, { opacity: '0', sized: true }, 'do not show clouds before the horizon')
+  } finally {
+    terrain.resolve()
+  }
+  await page.waitForFunction(() => getComputedStyle(document.querySelector('.weather-world')).opacity === '1')
+  await page.unroute('**/maps/horizon.webp', hold)
+}
+
+async function checkResume(page) {
+  const result = await page.locator('.weather-world').evaluate(async (world) => {
+    const canvas = world.querySelector('canvas')
+    const frame = () => canvas.toDataURL()
+    const clouds = world.querySelector('.cloud-bank')
+    const next = () => new Promise((resolve) => requestAnimationFrame(resolve))
+    const original = frame()
+    window.dispatchEvent(new Event('pagehide'))
+    canvas.style.height = '0'
+    await next()
+    await next()
+    const held = original === frame() && getComputedStyle(clouds).animationPlayState === 'paused'
+    canvas.style.height = ''
+    // Simulate the WebView reclaiming its graphics buffer while the page is hidden.
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height)
+    window.dispatchEvent(new Event('pageshow'))
+    const restored = original === frame() && getComputedStyle(world).opacity === '1'
+    return { held, restored, running: getComputedStyle(clouds).animationPlayState === 'running' }
+  })
+  assert.deepEqual(result, { held: true, restored: true, running: true })
+}
+
 async function checkOptions(page, mobile) {
   const tap = (name) => page.getByRole('button', { name, exact: true }).click()
   const toggle = (name) => page.getByRole('switch', { name })
@@ -331,7 +378,7 @@ async function scene(mobile) {
   }
   const sphere = page.locator('.planet-stage canvas')
   await page.clock.setFixedTime(new Date('2026-03-20T03:05:00Z'))
-  await page.goto(base)
+  await checkFirstScene(page)
   await page.waitForFunction(() => document.querySelector('.planet-stage canvas')?.width > 300)
   await snap('mars')
   const background = page.locator('.weather-world canvas')
@@ -348,6 +395,7 @@ async function scene(mobile) {
       'Weather must cover the viewport at the footer',
     )
     const frame = () => background.evaluate((c) => c.toDataURL())
+    if (sky === 'rain') await checkResume(page)
     const first = await frame()
     await page.waitForTimeout(240)
     assert.ok((await frame()) !== first, sky + ' should animate behind the list')
@@ -429,8 +477,23 @@ async function scene(mobile) {
   await click('设置')
   await click('静态')
   await click('关闭')
-  await page.reload()
-  await page.locator('.app.still .weather-world').waitFor()
+  const refresh = Promise.withResolvers()
+  await page.route(
+    '**/api/weather?*',
+    async (route) => {
+      await refresh.promise
+      await route.fulfill({ json: data })
+    },
+    { times: 1 },
+  )
+  try {
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.locator('.app.still .weather-world.earth.rain').waitFor()
+    await page.locator('.meta .cache').waitFor()
+  } finally {
+    refresh.resolve()
+  }
+  await page.locator('.meta .earth').waitFor()
   assert.equal(
     await page
       .locator('.weather-world .vapour div')
