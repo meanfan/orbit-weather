@@ -21,6 +21,7 @@
     "dmg": "npm run desktop && npm --prefix desktop run mac"
   },
   "dependencies": {
+    "@capacitor-community/keep-awake": "8.0.1",
     "@capacitor/core": "8.7.2",
     "@capacitor/geolocation": "8.2.7",
     "@fontsource-variable/inter": "^6.0.0",

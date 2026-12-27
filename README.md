@@ -47,6 +47,14 @@ The mobile Earth screenshots use sample weather to illustrate rain and snow.
 
 Clouds, rain, snow and drifting sand move behind the entire forecast. **Settings** includes units and reduced motion. Android also offers transparent system bars and immersive fullscreen.
 
+### Optional settings
+
+These preferences are off by default and saved on your device.
+
+- **Keep screen on** prevents automatic screen dimming while Orbit Weather is visible on Android, iOS and supported mobile browsers. It uses more battery.
+- **Enhanced effects** adds heat shimmer, frost and stronger gusts across the forecast. Earth uses Open-Meteo’s apparent temperature when available. Other worlds use modeled temperatures. Reduced motion keeps the scene still.
+- **Survival tips** adds fictional expedition notes for the selected hour, each instrument and expanded daily forecasts. These are for entertainment only.
+
 ## Data and privacy
 
 - **Earth** uses [Open-Meteo](https://open-meteo.com/) gridded forecasts and [geocoding](https://open-meteo.com/en/docs/geocoding-api) with GeoNames data. The app refreshes forecasts every 15 minutes. Check the provider's terms before commercial use.

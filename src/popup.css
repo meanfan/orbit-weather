@@ -597,3 +597,45 @@ button.pref svg:last-child {
     display: none;
   }
 }
+button.setting-switch {
+  margin: 0;
+  text-align: left;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--edge);
+  line-height: 1.45;
+  gap: 20px;
+}
+.setting-switch small {
+  display: block;
+  margin-top: 4px;
+  color: #afbbd2;
+  font-size: 12px;
+}
+.setting-switch:disabled {
+  opacity: 0.72;
+}
+.setting-switch i {
+  flex: none;
+  width: 44px;
+  padding: 3px;
+  background: #424b61;
+  border-radius: 18px;
+  transition: background 180ms;
+}
+.setting-switch i::before {
+  content: '';
+  display: block;
+  width: 20px;
+  height: 20px;
+  background: #f4f7ff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px #0006;
+  transition: transform 180ms;
+}
+.setting-switch[aria-checked='true'] i {
+  background: var(--accent);
+}
+.setting-switch[aria-checked='true'] i::before {
+  background: #141927;
+  transform: translateX(18px);
+}

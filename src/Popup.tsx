@@ -1,7 +1,8 @@
+import type { useKeepAwake } from './useKeepAwake'
 import { useLocale } from './i18n'
 import { matchesPlace } from './placeNames'
 import { meteo, geocodeURL } from './meteo'
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import {
   ArrowLeft,
   Check,
@@ -37,6 +38,11 @@ type Props = {
   place: Place
   choose: (p: Place) => void
   bars?: { hidden: boolean; setHidden: (hidden: boolean) => void }
+  awake: ReturnType<typeof useKeepAwake>
+  enhanced: boolean
+  setEnhanced: (enabled: boolean) => void
+  survival: boolean
+  setSurvival: (enabled: boolean) => void
   motion: boolean
   setMotion: (m: boolean) => void
   units: Units
@@ -516,7 +522,52 @@ function Favorites({ place, choose, favorites, setFavorites }: Props) {
     </>
   )
 }
-function SettingsPage({ bars, units, setUnits, setModal, motion, setMotion }: Props) {
+function SettingSwitch({
+  title,
+  hint,
+  checked,
+  toggle,
+  disabled,
+}: {
+  title: string
+  hint: string
+  checked: boolean
+  toggle: () => void
+  disabled?: boolean
+}) {
+  const description = useId()
+  return (
+    <button
+      className="pref setting-switch"
+      aria-describedby={description}
+      role="switch"
+      aria-label={title}
+      aria-checked={checked}
+      disabled={disabled}
+      onClick={toggle}
+    >
+      <span>
+        {title}
+        <small id={description}>{hint}</small>
+      </span>
+      <i aria-hidden="true" />
+    </button>
+  )
+}
+
+function SettingsPage({
+  bars,
+  units,
+  setUnits,
+  setModal,
+  motion,
+  setMotion,
+  awake,
+  enhanced,
+  setEnhanced,
+  survival,
+  setSurvival,
+}: Props) {
   const { t, preference, setLanguage } = useLocale()
   return (
     <>
@@ -562,6 +613,33 @@ function SettingsPage({ bars, units, setUnits, setModal, motion, setMotion }: Pr
           </button>
         </div>
       </div>
+      <SettingSwitch
+        title={t('效果增强')}
+        hint={t('根据温度和风力增强热浪、霜花与风暴。')}
+        checked={enhanced}
+        toggle={() => setEnhanced(!enhanced)}
+      />
+      <SettingSwitch
+        title={t('生存建议')}
+        hint={t('根据各项读数提供科幻探险提示，仅供娱乐。')}
+        checked={survival}
+        toggle={() => setSurvival(!survival)}
+      />
+      {awake && (
+        <SettingSwitch
+          title={t('屏幕常亮')}
+          hint={t(
+            !awake.supported
+              ? '当前浏览器不支持屏幕常亮。'
+              : awake.failed
+                ? '系统未能保持常亮，请检查省电设置后重试。'
+                : '仅在前台保持亮屏，会增加耗电。',
+          )}
+          checked={awake.enabled}
+          toggle={awake.toggle}
+          disabled={!awake.supported}
+        />
+      )}
       {bars && (
         <div className="pref">
           {t('系统栏')}

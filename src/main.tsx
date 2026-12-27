@@ -3,7 +3,8 @@ import { useEffect, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChevronDown, CircleHelp, Clock3, Info, MapPin, Orbit, Settings, Star } from 'lucide-react'
 import { Globe, SolarTime } from './Globe'
-import { Hourly, Metrics, Week } from './Forecast'
+import { survivalTips } from './survival'
+import { Briefing, Hourly, Metrics, Week } from './Forecast'
 import { Symbol } from './Symbol'
 import { Popup, type Modal } from './Popup'
 import { planets, initial, formatCoords, key, type Place } from './planets'
@@ -11,6 +12,7 @@ import { sunlight } from './sun'
 import { project } from './projection'
 import { temp, clock, type Units } from './weather'
 import { useStored, useWeather } from './useWeather'
+import { useKeepAwake } from './useKeepAwake'
 import { useSystemBars } from './useSystemBars'
 import { Atmosphere } from './Atmosphere'
 import './style.css'
@@ -25,6 +27,9 @@ function App() {
   const [modal, setModal] = useState<Modal>(null)
   const [revision, setRevision] = useState(0)
   const bars = useSystemBars()
+  const awake = useKeepAwake()
+  const [enhanced, setEnhanced] = useStored('enhanced-weather', false)
+  const [survival, setSurvival] = useStored('survival', false)
   const [motion, setMotion] = useStored('motion', true)
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   useEffect(() => {
@@ -46,10 +51,14 @@ function App() {
   )
   const hour = data.hours[selected]
   const day = data.days[hour.tomorrow ? 1 : 0]
+  const metrics = selected && hour.pressure != null ? { ...data, ...hour } : data
+  const tips = survival ? survivalTips(body, hour, metrics) : undefined
   const time = selected ? hour.time : now
   const elevation = project(sunlight(body, time), { ...place, tilt: 0 }).z
   const scene = {
     body,
+    enhanced,
+    temperature: hour.apparent ?? hour.temp,
     sky: hour.sky,
     day: hour.day,
     twilight: elevation > -0.21 && elevation < 0.16,
@@ -161,6 +170,11 @@ function App() {
                     <span />
                     {t('最低')} {temp(day.low, units)}
                   </p>
+                  {enhanced && hour.apparent != null && (
+                    <p className="feels-like">
+                      {t('体感')} {temp(hour.apparent, units)}
+                    </p>
+                  )}
                 </div>
               </div>
               <div className="meta">
@@ -209,12 +223,14 @@ function App() {
           </section>
           <div className="forecast">
             <Hourly key={key(place)} {...props} selected={selected} onSelect={selectHour} />
+            {tips && <Briefing tips={tips} hour={hour} units={units} surface={!!planet.bare} />}
             <div className="lower">
-              <Week key={key(place)} {...props} />
+              <Week key={key(place)} {...props} survival={survival} />
               <Metrics
                 {...props}
                 currentOnly={!!selected && hour.pressure == null}
-                data={selected && hour.pressure != null ? { ...data, ...hour } : data}
+                data={metrics}
+                tips={tips}
               />
             </div>
           </div>
@@ -241,6 +257,11 @@ function App() {
               motion,
               setMotion,
               bars,
+              awake,
+              enhanced,
+              setEnhanced,
+              survival,
+              setSurvival,
               favorites,
               setFavorites,
               data,

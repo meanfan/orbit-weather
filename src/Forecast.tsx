@@ -2,6 +2,9 @@ import { useLocale } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import {
   CalendarDays,
+  ShieldCheck,
+  Thermometer,
+  RadioTower,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -14,7 +17,9 @@ import {
   Weight,
 } from 'lucide-react'
 import { planets, type Place, clamp } from './planets'
-import { temp, speed, compass, type Units, type Forecast } from './weather'
+import type { Message } from './messages'
+import { dailyTip, type survivalTips } from './survival'
+import { temp, speed, compass, type Units, type Forecast, type Hour } from './weather'
 import { Symbol } from './Symbol'
 import { Globe } from './Globe'
 
@@ -198,7 +203,52 @@ export function Hourly({
   )
 }
 
-export function Week({ data, units, place }: PanelProps) {
+type Tips = ReturnType<typeof survivalTips>
+
+export function Briefing({
+  tips,
+  hour,
+  units,
+  surface,
+}: {
+  tips: Tips
+  hour: Hour
+  units: Units
+  surface: boolean
+}) {
+  const { t, label } = useLocale()
+  return (
+    <section className="card briefing" aria-label={t('生存建议')}>
+      <div>
+        <h2>
+          <ShieldCheck />
+          {t('生存建议')}
+        </h2>
+        <small>
+          {t('科幻模拟')} · {hour.tomorrow && t('明天') + ' '}
+          {label(hour.label)}
+        </small>
+      </div>
+      <div>
+        <strong>
+          <Thermometer />
+          {t(surface ? '地表温度' : hour.apparent != null ? '体感' : '气温')}{' '}
+          {temp(hour.apparent ?? hour.temp, units)}
+        </strong>
+        <p>{t(tips.temperature)}</p>
+      </div>
+      <div>
+        <strong>
+          <RadioTower />
+          {label(hour.desc)}
+        </strong>
+        <p>{t(tips.weather)}</p>
+      </div>
+    </section>
+  )
+}
+
+export function Week({ data, units, place, survival }: PanelProps & { survival: boolean }) {
   const { t, label } = useLocale()
   const [expanded, setExpanded] = useState(-1)
   const lo = Math.min(...data.days.map((d) => d.low)),
@@ -234,6 +284,12 @@ export function Week({ data, units, place }: PanelProps) {
                 <span>
                   {t('最大风速')} {speed(d.wind, units)} {units.speed}
                 </span>
+              )}
+              {survival && (
+                <div className="day-tip">
+                  <ShieldCheck size={15} />
+                  {t(dailyTip(place.body, d))}
+                </div>
               )}
             </div>
           )}
@@ -293,7 +349,23 @@ function Dial({ angle, compass = false }: { angle: number; compass?: boolean }) 
     </svg>
   )
 }
-export function Metrics({ data, place, units, currentOnly }: PanelProps & { currentOnly: boolean }) {
+function Note({ text }: { text?: Message }) {
+  const { t } = useLocale()
+  return text ? (
+    <div className="metric-tip" role="note" aria-label={t('生存建议')}>
+      <ShieldCheck size={15} />
+      {t(text)}
+    </div>
+  ) : null
+}
+
+export function Metrics({
+  data,
+  place,
+  units,
+  currentOnly,
+  tips,
+}: PanelProps & { currentOnly: boolean; tips?: Tips }) {
   const { t, label, en, planetName } = useLocale()
   const planet = planets[place.body]
   const pressure = place.body === 'venus' ? data.pressure / 1000 : data.pressure
@@ -306,7 +378,7 @@ export function Metrics({ data, place, units, currentOnly }: PanelProps & { curr
           ? 0
           : Math.atan((data.pressure - 1010) / 22) * 60
   return (
-    <div className="metrics">
+    <div className={tips ? 'metrics guided' : 'metrics'}>
       {!planet.bare && (
         <>
           <section className="card metric">
@@ -321,6 +393,7 @@ export function Metrics({ data, place, units, currentOnly }: PanelProps & { curr
               {label(compass(data.direction))} {Math.round(data.direction) % 360}°
             </p>
             <Dial angle={data.direction} compass />
+            <Note text={tips?.wind} />
           </section>
           <section className="card metric">
             <h2>
@@ -332,6 +405,7 @@ export function Metrics({ data, place, units, currentOnly }: PanelProps & { curr
             </div>
             <p>{planet.gas ? t('参考气压层') : place.body === 'earth' ? t('地面气压') : t('表面气压')}</p>
             <Dial angle={gauge} />
+            <Note text={tips?.pressure} />
           </section>
         </>
       )}
@@ -347,6 +421,7 @@ export function Metrics({ data, place, units, currentOnly }: PanelProps & { curr
             </div>
             <p>{t('相对湿度')}</p>
             <Droplets className="sun-art water" />
+            <Note text={tips?.humidity} />
           </>
         ) : (
           <>
@@ -359,6 +434,7 @@ export function Metrics({ data, place, units, currentOnly }: PanelProps & { curr
             </div>
             <p>{planet.bare ? t('水平面估算') : t('大气顶估算')}</p>
             <Sun className="sun-art" />
+            <Note text={tips?.solar} />
           </>
         )}
       </section>
@@ -376,6 +452,7 @@ export function Metrics({ data, place, units, currentOnly }: PanelProps & { curr
             : '地球的 ' + (planet.gravity / 9.81).toFixed(2) + ' 倍'}
         </p>
         <Globe key={place.body} place={place} mode="small" />
+        <Note text={tips?.gravity} />
       </section>
       {planet.bare && (
         <section className="card metric bare">
@@ -389,6 +466,7 @@ export function Metrics({ data, place, units, currentOnly }: PanelProps & { curr
                 ' has too little atmosphere for weather. Temperatures are surface estimates. Wind and pressure do not apply.'
               : planet.name + '没有足以形成常规天气的大气层。气温显示为地表温度估算值，风速和气压不适用。'}
           </p>
+          <Note text={tips?.vacuum} />
         </section>
       )}
     </div>

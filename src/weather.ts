@@ -16,7 +16,7 @@ export type Sky =
   | 'wind'
   | 'fog'
   | 'sandstorm'
-export type Reading = { temp: number; wind: number; sky: Sky; desc: string }
+export type Reading = { temp: number; apparent?: number; wind: number; sky: Sky; desc: string }
 export type Hour = Reading & {
   label: string
   day: boolean
@@ -235,6 +235,7 @@ function conditions(code: number, day: number): { sky: Sky; desc: string } {
 type EarthSeries = {
   time: string[]
   temperature_2m: number[]
+  apparent_temperature?: number[]
   wind_speed_10m: number[]
   weather_code: number[]
   is_day: number[]
@@ -247,6 +248,7 @@ type EarthData = {
   current: {
     time: string
     temperature_2m: number
+    apparent_temperature?: number
     wind_speed_10m: number
     wind_direction_10m: number
     surface_pressure: number
@@ -268,7 +270,12 @@ export function parseEarth(data: EarthData, now: number): Forecast {
   const index = h.time.indexOf(c.time.slice(0, 13) + ':00')
   if (index < 0 || !Number.isFinite(c.temperature_2m) || h.time.length < index + 24 || d.time.length < 7)
     throw Error('缺少预报')
-  const current = { temp: c.temperature_2m, wind: c.wind_speed_10m, ...conditions(c.weather_code, c.is_day) }
+  const current = {
+    temp: c.temperature_2m,
+    apparent: c.apparent_temperature,
+    wind: c.wind_speed_10m,
+    ...conditions(c.weather_code, c.is_day),
+  }
   const hours: Hour[] = [{ ...current, label: '现在', time: now, tomorrow: false, day: !!c.is_day }]
   for (let i = index + 1; i < index + 24; i++)
     hours.push({
@@ -277,6 +284,7 @@ export function parseEarth(data: EarthData, now: number): Forecast {
       time: Date.parse(h.time[i] + 'Z') - data.utc_offset_seconds * 1000,
       day: !!h.is_day[i],
       temp: h.temperature_2m[i],
+      apparent: h.apparent_temperature?.[i],
       wind: h.wind_speed_10m[i],
       ...(h.surface_pressure?.[i] != null &&
       h.relative_humidity_2m?.[i] != null &&

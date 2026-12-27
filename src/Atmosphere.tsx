@@ -1,6 +1,8 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { planets, type Body } from './planets'
 import type { Sky } from './weather'
+import { exposure } from './exposure'
+import { WeatherEffects } from './WeatherEffects'
 
 type Weather = {
   body: Body
@@ -9,6 +11,8 @@ type Weather = {
   wind: number
   animate: boolean
   twilight: boolean
+  enhanced: boolean
+  temperature: number
 }
 const density: Record<Sky, number> = {
   sun: 0.27,
@@ -26,7 +30,7 @@ const density: Record<Sky, number> = {
   snow: 0.69,
 }
 
-export function Atmosphere({ body, sky, day, wind, animate, twilight }: Weather) {
+export function Atmosphere({ body, sky, day, wind, animate, twilight, enhanced, temperature }: Weather) {
   const layer = useRef<HTMLDivElement>(null)
   const particles = useRef<HTMLCanvasElement>(null)
   const planet = planets[body]
@@ -35,7 +39,11 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight }: Weather)
   const snow = sky === 'snow'
   const storm = sky === 'sandstorm' || (sand && sky === 'wind')
   const dust = storm || sky === 'dust' || sky === 'haze'
-  const drift = sky === 'wind' || dust
+  const { heat, cold, squall } = enhanced
+    ? exposure(body, sky, temperature, wind)
+    : { heat: 0, cold: 0, squall: 0 }
+  const thermal = heat ? 'heat' : cold ? 'cold' : undefined
+  const drift = sky === 'wind' || dust || squall > 0
   const mist = planet.bare ? 0 : density[sky]
   const bank =
     body === 'earth'
@@ -68,7 +76,9 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight }: Weather)
       visible = true
     // Depth controls velocity, apparent size and opacity in the same direction.
     // Keep the simulation in viewport space, independent of document scroll.
-    const base = rain ? (sky === 'storm' ? 290 : 205) : snow ? 195 : storm ? 295 : drift ? 108 : 57
+    const base =
+      (rain ? (sky === 'storm' ? 290 : 205) : snow ? 195 : storm ? 295 : drift ? 108 : 57) *
+      (1 + squall * 0.36)
     const specks: { x: number; y: number; scale: number; phase: number }[] = []
     function wrap(n: number, size: number) {
       return ((n % size) + size) % size
@@ -76,9 +86,11 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight }: Weather)
     function draw(t: number) {
       if (!ctx || !width || !height) return
       ctx.clearRect(0, 0, width, height)
-      const slope = Math.min(0.6, wind * 0.035 + 0.055)
+      const slope = Math.min(0.6, wind * 0.035 + 0.055) + squall * 0.28
       const speed = Math.min(2.5, 1 + wind * 0.064)
       const gust = 0.5 + 0.5 * Math.sin(t * 1.7)
+      // Vary displacement, not the elapsed-time multiplier, to keep gusts bounded.
+      const surge = squall * (Math.sin(t * 2.4) * 35 + Math.sin(t * 4.1) * 9)
       ctx.fillStyle = snow ? '#f5fbff' : dust ? '#ffcd8d' : '#cee5ff'
       ctx.strokeStyle = rain ? '#c3e3ff' : dust ? '#ffc381' : tint
       ctx.lineCap = 'round'
@@ -88,15 +100,15 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight }: Weather)
         let x = s.x * (width + 80),
           y = s.y * (height + 80)
         if (rain) {
-          const drop = t * (260 + a * 650)
+          const drop = t * (260 + a * 650) * (1 + squall * 0.24)
           y += drop
-          x -= drop * slope + gust * 13
+          x -= drop * slope + gust * 13 + surge * a
         } else if (snow) {
           y += t * (18 + 74 * a) + Math.sin(t + s.phase) * 4
-          x += t * (12 + 54 * a) * slope + wave * (12 + a * 14) + gust * 6
+          x += t * (12 + 54 * a) * slope + wave * (12 + a * 14) + gust * 6 + surge * a
         } else if (drift) {
           const path = t * (0.25 + a) * speed * (storm ? 164 : 47)
-          x += path - (storm ? 42 : 11) * Math.cos(t * 1.7)
+          x += path * (1 + squall * 0.45) + surge * a - (storm ? 42 : 11) * Math.cos(t * 1.7)
           y += wave * (storm ? 29 : 12) - path * 0.09
         }
         x = wrap(x, width + 80) - 40
@@ -107,13 +119,13 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight }: Weather)
           (rain ? 0.86 + wave * 0.14 : drift ? 0.67 + 0.33 * wave : 0.6 + 0.37 * wave)
         ctx.beginPath()
         if (rain) {
-          const length = 5 + a * a * 26
+          const length = (5 + a * a * 26) * (1 + squall * gust * 0.64)
           ctx.lineWidth = 0.34 + a * 0.95
           ctx.moveTo(x, y)
           ctx.lineTo(x - slope * length, y + length)
           ctx.stroke()
-        } else if ((storm && a > 0.6) || (sky === 'wind' && !dust)) {
-          const length = a * (storm ? 6 + 13 * gust : 25)
+        } else if ((storm && a > 0.6) || (drift && !dust && !snow)) {
+          const length = a * (storm ? 6 + 13 * gust : 25) * (1 + squall * gust)
           ctx.lineWidth = a * 1.25
           ctx.moveTo(x, y)
           ctx.lineTo(x + length, y - length * (0.09 - wave * 0.05))
@@ -184,7 +196,7 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight }: Weather)
       root.style.removeProperty('--px')
       root.style.removeProperty('--py')
     }
-  }, [rain, snow, drift, sky, animate, Math.round(wind), tint, dust, storm])
+  }, [rain, snow, drift, sky, animate, Math.round(wind), tint, dust, storm, squall])
 
   return (
     <div
@@ -198,14 +210,17 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight }: Weather)
         (day ? ' sunlit' : ' night-side') +
         (twilight ? ' twilight' : '') +
         (animate ? '' : ' paused') +
-        (storm ? ' blowing-sand' : '')
+        (storm ? ' blowing-sand' : '') +
+        (squall ? ' squall' : '')
       }
       style={
         {
           '--tint': tint,
           '--mist': mist,
           '--bank': bank,
-          '--flow': Math.max(12, 45 - Math.min(wind, 30)) + 's',
+          '--flow': Math.max(12, 45 - Math.min(wind, 30)) / (1 + squall * 1.7) + 's',
+          '--thermal': (heat || cold) * (day ? 1 : 0.74),
+          '--squall': squall,
         } as CSSProperties
       }
     >
@@ -226,6 +241,9 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight }: Weather)
           <i />
           <i />
         </div>
+      )}
+      {enhanced && (
+        <WeatherEffects thermal={thermal} bare={!!planet.bare} thunder={sky === 'storm'} squall={!!squall} />
       )}
       <canvas ref={particles} />
     </div>

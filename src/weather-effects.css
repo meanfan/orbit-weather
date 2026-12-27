@@ -1,0 +1,128 @@
+/* All layers sit inside the fixed sky, under the planet, readings and controls. */
+.thermal {
+  opacity: var(--thermal);
+}
+.thermal.heat {
+  background:
+    radial-gradient(ellipse 62% 51% at 109% 59%, #ffb03cde, #f0592380 49%, transparent),
+    radial-gradient(ellipse 56% 80% at -12% 46%, #f44e188a, transparent 79%),
+    linear-gradient(0deg, #a22a1d9c, transparent 46%), linear-gradient(115deg, #7528136b, transparent 60%);
+}
+.thermal.cold {
+  background:
+    radial-gradient(ellipse at center, transparent 40%, #3383be47 75%, #9edaff9c 100%),
+    linear-gradient(90deg, #91d1ff91, transparent 9% 91%, #91d1ff91);
+}
+.thermal-mist {
+  position: absolute;
+  inset: 0 -12%;
+  mask: url(/maps/vapour.webp) center / cover no-repeat;
+}
+.heat .thermal-mist {
+  top: 22%;
+  background: repeating-linear-gradient(175deg, #ffcc6244 0%, #fa531505 9%, #ff8e416b 14%);
+  animation: rising-heat 4.7s ease-in-out infinite alternate;
+}
+.heat .thermal-mist::after {
+  content: '';
+  position: absolute;
+  inset: 6% 0;
+  background: repeating-radial-gradient(
+    ellipse 78% 16% at 63% 70%,
+    #ffac4059,
+    transparent 35%,
+    transparent 66%
+  );
+  animation: rising-heat 2.8s -2s ease-in-out infinite alternate-reverse;
+}
+.cold .thermal-mist {
+  background: linear-gradient(130deg, #bcf0ffb0, #a7d9ff21 40%, #8ec6ffe0);
+  animation: drifting-fog 15s ease-in-out infinite alternate;
+}
+.frost {
+  position: absolute;
+  inset: 0;
+  stroke: #d8f5ff;
+  stroke-width: 0.8;
+  stroke-linecap: round;
+  opacity: 0.7;
+  mask-image: linear-gradient(
+    90deg,
+    black,
+    transparent min(20%, 90px),
+    transparent max(80%, 100% - 90px),
+    black
+  );
+}
+@keyframes rising-heat {
+  from {
+    transform: translate3d(-3%, 11%, 0) skewX(-7deg) scaleY(0.86);
+    opacity: 0.55;
+  }
+  to {
+    transform: translate3d(4%, -12%, 0) skewX(8deg) scaleY(1.17);
+    opacity: 1;
+  }
+}
+@keyframes drifting-fog {
+  from {
+    transform: translate3d(-7%, 6%, 0) scale(1.1);
+  }
+  to {
+    transform: translate3d(7%, -6%, 0) scale(1.2);
+  }
+}
+.weather-world.squall .sand-plumes {
+  --gust: 3.9s;
+}
+.weather-world .gust-front {
+  inset: -6% -30%;
+  mask: url(/maps/vapour.webp) center / cover no-repeat;
+  background: linear-gradient(164deg, #030922 12%, #819abd69 42%, transparent 55%, #adc6f44d 86%);
+  opacity: var(--squall);
+  animation: gust-front 4.6s infinite ease-in-out alternate;
+}
+.blowing-sand .gust-front {
+  background: linear-gradient(162deg, #4e1424, #ba492285 41%, #ffbd6770 65%, #792f10);
+}
+@keyframes gust-front {
+  from {
+    transform: translateX(-15%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(15%) skewX(9deg);
+  }
+}
+.squall .distant-flash {
+  display: none;
+}
+.weather-world .storm-light {
+  inset: 0 -7% auto auto;
+  width: min(70%, 700px);
+  height: 76%;
+  background: radial-gradient(ellipse at 58% 12%, #aecbffba, #8582ff42 39%, transparent 70%);
+  opacity: 0.32;
+  animation: cloud-light 10s ease-in-out infinite;
+}
+.storm-light svg {
+  width: 100%;
+  height: 94%;
+  color: #eff6ff;
+  filter: drop-shadow(0 0 5px #99c9ff) drop-shadow(0 0 12px #a7a5ff);
+}
+@keyframes cloud-light {
+  0%,
+  11%,
+  23%,
+  72%,
+  79%,
+  100% {
+    opacity: 0;
+  }
+  14% {
+    opacity: 0.84;
+  }
+  74% {
+    opacity: 0.4;
+  }
+}

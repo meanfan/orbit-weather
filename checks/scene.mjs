@@ -15,6 +15,7 @@ const data = {
   current: {
     time: arr[11],
     temperature_2m: 7,
+    apparent_temperature: 2,
     weather_code: 61,
     is_day: 1,
     wind_speed_10m: 7,
@@ -25,6 +26,7 @@ const data = {
   hourly: {
     time: arr,
     temperature_2m: arr.map((_, i) => (i === 12 ? -3 : 9)),
+    apparent_temperature: arr.map((_, i) => (i === 15 ? 39 : i === 12 ? -13 : 18)),
     wind_speed_10m: repeat(3),
     wind_direction_10m: repeat(80),
     relative_humidity_2m: repeat(92),
@@ -103,6 +105,68 @@ async function checkDrag(page) {
   console.log(gpu ? 'WebGL2' : 'Canvas', 'drag, mean brightness fluctuation', flicker.toFixed(3))
 }
 
+async function checkOptions(page, mobile) {
+  const tap = (name) => page.getByRole('button', { name, exact: true }).click()
+  const toggle = (name) => page.getByRole('switch', { name })
+  await page.locator('.meta .earth').waitFor()
+  assert.equal(await page.locator('.thermal,.briefing,.metric-tip,.feels-like').count(), 0)
+  await tap('设置')
+  const switches = page.getByRole('switch')
+  assert.equal(await switches.count(), mobile ? 3 : 2)
+  assert.equal(await page.locator('[role=switch][aria-checked=true]').count(), 0)
+  if (mobile) {
+    const awake = toggle('屏幕常亮')
+    assert.equal(await page.evaluate(() => window.held), 0)
+    await awake.click()
+    await page.waitForFunction(() => window.held === 1)
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')))
+    await page.waitForFunction(() => window.held === 0)
+    await page.evaluate(() => window.dispatchEvent(new Event('pageshow')))
+    await page.waitForFunction(() => window.held === 1)
+    await awake.click()
+    await page.waitForFunction(() => window.held === 0)
+    await page.evaluate(() => {
+      window.deny = true
+    })
+    await awake.click()
+    await page.getByText(/省电设置/).waitFor()
+    assert.equal(await awake.getAttribute('aria-checked'), 'false')
+  }
+  await toggle('效果增强').click()
+  await tap('关闭')
+  await page.locator('.weather-world .cold .frost').waitFor()
+  assert.equal(await page.locator('.briefing').count(), 0)
+  assert.equal(
+    await page.locator('.thermal-mist').evaluate((el) => getComputedStyle(el).animationName),
+    'none',
+  )
+  await tap('设置')
+  await toggle('生存建议').click()
+  await tap('关闭')
+  await page.reload()
+  await page.locator('.meta .earth').waitFor()
+  await page.locator('.weather-world .cold .frost').waitFor()
+  assert.equal(await page.locator('.metric-tip').count(), 4)
+  assert.match(await page.locator('.briefing').innerText(), /保温/)
+  await page.locator('.hour').nth(2).click()
+  await page.locator('.squall .storm-light').waitFor()
+  assert.match(await page.locator('.briefing').innerText(), /雷暴/)
+  assert.match(await page.locator('.metric-tip').first().innerText(), /停飞/)
+  await page.locator('.hour').nth(4).click()
+  await page.locator('.weather-world .heat').waitFor()
+  assert.equal(await page.locator('.temperature span').innerText(), '9')
+  assert.match(await page.locator('.feels-like').innerText(), /39°/)
+  assert.match(await page.locator('.briefing').innerText(), /降温/)
+  await page.locator('.day button').nth(2).click()
+  assert.match(await page.locator('.day-tip').innerText(), /雷暴/)
+  await tap('设置')
+  await toggle('效果增强').click()
+  await tap('关闭')
+  assert.equal(await page.locator('.thermal,.feels-like').count(), 0)
+  assert.equal(await page.locator('.briefing').count(), 1)
+  console.log(mobile ? 'mobile' : 'desktop', 'opt-in effects and survival tips passed')
+}
+
 async function scene(mobile) {
   const page = await browser.newPage({
     locale: 'zh-CN',
@@ -124,6 +188,24 @@ async function scene(mobile) {
       WebGL2RenderingContext.prototype.getExtension = function (name) {
         return name === 'WEBGL_debug_renderer_info' ? null : get.call(this, name)
       }
+    })
+  if (mobile)
+    await page.addInitScript(() => {
+      window.held = 0
+      Object.defineProperty(navigator, 'wakeLock', {
+        value: {
+          async request(kind) {
+            if (window.deny || kind !== 'screen') throw new DOMException('Denied', 'NotAllowedError')
+            window.held++
+            const lock = new EventTarget()
+            lock.release = async () => {
+              window.held--
+              lock.dispatchEvent(new Event('release'))
+            }
+            return lock
+          },
+        },
+      })
     })
   page.setDefaultTimeout(12000)
   await page.route('**/api/weather?*', (r) => r.fulfill({ json: data }))
@@ -252,6 +334,7 @@ async function scene(mobile) {
   await click('关闭')
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.locator('.app.still').waitFor()
+  await checkOptions(page, mobile)
   assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth), true)
   await page.close()
   console.log(
