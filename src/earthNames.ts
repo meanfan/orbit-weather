@@ -1,6 +1,6 @@
 import geography from './places.json'
-const cities = geography.cities as [string, number, number][]
-const land = geography.land as [string, number, number, number, number, number[]][]
+const cities = geography.cities as [string, number, number, string][]
+const land = geography.land as [string, number, number, number, number, number[], string][]
 
 // Resolve a label only. Never snap the coordinates used for forecasting to a city centroid.
 export function earthName(lat: number, lon: number) {
@@ -37,4 +37,24 @@ export function earthName(lat: number, lon: number) {
   if (lon > -5 && lat > 29 && lat < 46 && lon < 36) return '地中海'
   if (lon < 15) return '大西洋'
   return '自选位置'
+}
+
+// Resolve saved labels in place, including old favorites without a language field.
+// Some cities share a name. Match the same part of the map before translating.
+export function localEarthLabel(name: string, lat: number, lon: number, en: boolean) {
+  const nearby = name.endsWith('附近')
+  const label = nearby ? name.slice(0, -2) : name
+  const region = land.find(([zh]) => zh === name)
+  if (region && en) return region[6]
+  let distance = 0.65
+  let result = name
+  for (const [zh, x, y, english] of cities) {
+    if (label !== (en ? zh : english)) continue
+    const d = Math.hypot((lon - x / 100) * Math.cos((lat * Math.PI) / 180), lat - y / 100)
+    if (d < distance) {
+      result = en ? (nearby ? 'Near ' : '') + english : zh
+      distance = d
+    }
+  }
+  return result
 }

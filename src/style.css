@@ -1527,3 +1527,169 @@ footer button {
 .popup .pop-frame {
   max-height: min(94dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px));
 }
+
+/* Latin names and the longer condition labels need more room than Han characters. */
+:lang(en) .brand,
+:lang(en) .switch,
+:lang(en) h2,
+:lang(en) .where button,
+:lang(en) .conditions > div,
+:lang(en) .orbit-tools span,
+:lang(en) .meta {
+  letter-spacing: normal;
+}
+:lang(en) .brand {
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+:lang(en) h1 {
+  letter-spacing: -0.035em;
+}
+:lang(en) .meta {
+  flex-wrap: wrap;
+  row-gap: 7px;
+}
+:lang(en) .where button {
+  min-width: 0;
+}
+:lang(en) .where button span {
+  max-width: 12em;
+}
+:lang(en) .callout span {
+  max-width: min(17vw, 202px);
+  letter-spacing: normal;
+}
+.callout span b {
+  font-weight: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+:lang(en) .metric:not(.bare) p {
+  max-width: 74%;
+  white-space: normal;
+  line-height: 1.35;
+}
+:lang(en) .day-label {
+  letter-spacing: -0.02em;
+}
+:lang(en) .day-detail {
+  row-gap: 5px;
+}
+@media (min-width: 701px) and (max-width: 1100px) {
+  :lang(en) .meta {
+    gap: 7px;
+    font-size: 12px;
+  }
+  :lang(en) .meta :is(span, button) {
+    gap: 4px;
+  }
+  :lang(en) .current {
+    gap: 14px;
+  }
+  :lang(en) .conditions > div {
+    font-size: clamp(16px, 1.9vw, 20px);
+    gap: 6px;
+  }
+  :lang(en) .metric h2 {
+    font-size: 14px;
+    gap: 5px;
+  }
+}
+@media (max-width: 700px) {
+  :lang(en) .brand {
+    font-size: clamp(14px, 4vw, 17px);
+    gap: 4px;
+  }
+  :lang(en) .switch {
+    padding-inline: 9px;
+    gap: 4px;
+  }
+  :lang(en) .where button {
+    max-width: min(51vw, 226px);
+  }
+  :lang(en) .conditions > div {
+    font-size: clamp(14px, 4vw, 17px);
+    gap: 6px;
+  }
+  :lang(en) .conditions p {
+    font-size: clamp(11px, 3vw, 13px);
+  }
+  :lang(en) .conditions p span {
+    margin-inline: 6px;
+  }
+  :lang(en) .meta {
+    font-size: 12px;
+    gap: 9px;
+  }
+  :lang(en) .callout > svg {
+    width: 6vw;
+  }
+  :lang(en) .sphere .site-dot .callout span {
+    max-width: min(34vw, 148px);
+  }
+  :lang(en) .sphere .site-dot .callout.compact span {
+    max-width: 25vw;
+  }
+  :lang(en) .hourly h2 {
+    font-size: 14px;
+    gap: 5px;
+  }
+  :lang(en) .hourly .tabs button {
+    padding-inline: 9px;
+  }
+  :lang(en) .metric:not(.bare) p {
+    max-width: 67%;
+    font-size: 11.5px;
+  }
+  :lang(en) .metric .dial,
+  :lang(en) .metric .small {
+    bottom: 2px;
+    right: 1px;
+  }
+  :lang(en) .metric h2 {
+    font-size: 13px;
+    gap: 4px;
+  }
+  :lang(en) .day button {
+    grid-template-columns: 23% 8% 14% 1fr 14% 11px;
+  }
+}
+@media (max-width: 392px) {
+  :lang(en) .hourly .pager {
+    display: none;
+  }
+  :lang(en) .switch svg:first-child {
+    display: none;
+  }
+  :lang(en) .meta:has(.back-live) {
+    gap: 5px;
+  }
+  :lang(en) .meta:has(.back-live) b {
+    display: none;
+  }
+  :lang(en) .orbit-tools span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 350px) {
+  :lang(en) .switch {
+    font-size: 11px;
+    padding-inline: 7px;
+  }
+  :lang(en) .brand img {
+    width: 25px;
+    height: 25px;
+  }
+  :lang(en) h1 {
+    font-size: 27px;
+  }
+  :lang(en) .conditions svg {
+    width: 28px;
+  }
+  :lang(en) .meta {
+    font-size: 11px;
+  }
+  :lang(en) .metric h2 {
+    font-size: 12px;
+  }
+}

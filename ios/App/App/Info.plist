@@ -5,15 +5,15 @@
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
   <key>NSLocationWhenInUseUsageDescription</key>
-  <string>点击定位按钮时使用设备位置，查询附近天气。</string>
+  <string>Use your location to show the local forecast when you choose Use my location.</string>
   <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-  <string>点击定位按钮时使用设备位置，查询附近天气。</string>
+  <string>Use your location to show the local forecast when you choose Use my location.</string>
   <key>UIUserInterfaceStyle</key>
   <string>Dark</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>星际天气</string>
+        <string>Orbit Weather</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

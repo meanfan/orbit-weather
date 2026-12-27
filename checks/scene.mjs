@@ -42,6 +42,7 @@ const data = {
 }
 async function scene(mobile) {
   const page = await browser.newPage({
+    locale: 'zh-CN',
     viewport: mobile ? { width: 390, height: 844 } : { width: 1366, height: 845 },
     hasTouch: mobile,
     isMobile: mobile,

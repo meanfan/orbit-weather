@@ -45,13 +45,14 @@ async function loadResource(request) {
     return new Response(null, { status: 404 })
   }
 }
+const chinese = () => /^zh(?:-|$)/i.test(app.getLocale())
 function openWindow() {
   const win = new BrowserWindow({
     width: 1280,
     height: 920,
     minWidth: 375,
     minHeight: 540,
-    title: '星际天气',
+    title: chinese() ? '星际天气' : 'Orbit Weather',
     backgroundColor: '#070a11',
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
@@ -70,8 +71,10 @@ app.whenReady().then(() => {
     if (permission !== 'geolocation' || !wc?.getURL().startsWith(origin + '/')) return answer(false)
     const { response } = await dialog.showMessageBox({
       type: 'question',
-      message: '允许星际天气使用当前位置查询当地天气吗？',
-      buttons: ['取消', '允许'],
+      message: chinese()
+        ? '允许星际天气使用当前位置查询当地天气吗？'
+        : 'Allow Orbit Weather to use your location for the local forecast?',
+      buttons: chinese() ? ['取消', '允许'] : ['Cancel', 'Allow'],
       defaultId: 0,
       cancelId: 0,
     })

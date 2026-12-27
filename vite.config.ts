@@ -13,7 +13,8 @@ const relay: Connect.NextHandleFunction = async (req, res, next) => {
   let url: string | undefined
   if (pathname === '/api/weather' && lat && lon && Math.abs(+lat) <= 90 && Math.abs(+lon) <= 180)
     url = weatherURL((+lat).toFixed(4), (+lon).toFixed(4))
-  if (pathname === '/api/cities' && name && name.length <= 100) url = geocodeURL(name)
+  if (pathname === '/api/cities' && name && name.length <= 100)
+    url = geocodeURL(name, params.get('language') === 'en' ? 'en' : 'zh')
   if (req.method !== 'GET' || !url) {
     res.statusCode = 400
     res.end('{}')

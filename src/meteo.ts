@@ -12,9 +12,8 @@ export const weatherURL = (latitude: string, longitude: string) =>
     timezone: 'auto',
     forecast_days: '7',
   })
-export const geocodeURL = (name: string) =>
-  'https://geocoding-api.open-meteo.com/v1/search?' +
-  new URLSearchParams({ name, count: '7', language: 'zh' })
+export const geocodeURL = (name: string, language: 'en' | 'zh' = 'zh') =>
+  'https://geocoding-api.open-meteo.com/v1/search?' + new URLSearchParams({ name, count: '7', language })
 
 // A plain static host can serve the same bundle without the optional relay.
 export async function meteo(route: string, direct: string, signal: AbortSignal) {

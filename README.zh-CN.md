@@ -10,6 +10,14 @@
 
 [下载最新版本](https://github.com/meanfan/orbit-weather/releases/latest) · [反馈问题](https://github.com/meanfan/orbit-weather/issues)
 
+支持**简体中文和英文**。默认跟随系统语言，也可以在 **设置 → 语言** 中选择「中文」或「English」。语言偏好保存在当前设备，离线也能切换。
+
+## 界面截图
+
+[![宽屏版火星水手峡谷天气预报](docs/images/wide-zh.jpg)](docs/images/wide-zh.jpg)
+
+[查看宽屏版三维选点界面](docs/images/picker-zh.jpg)
+
 <p align="center">
   <img src="docs/images/mars.jpg" width="24%" alt="火星水手峡谷的昼夜分界">
   <img src="docs/images/planets.jpg" width="24%" alt="选择八大行星或月球">
@@ -17,7 +25,7 @@
   <img src="docs/images/forecast.jpg" width="24%" alt="飘雪背景下的七日预报与气象指标">
 </p>
 
-应用界面为简体中文。截图使用示例天气，展示不同天气下的界面效果。
+手机端的地球截图使用示例天气，展示下雨和下雪的效果。
 
 ## 下载
 
@@ -32,7 +40,7 @@
 
 ## 开始探索
 
-1. 点击 **切换星球**，或按 **Ctrl / ⌘ + K**。可以搜索名称、拖动球面后点击选点，也可以输入十进制度数。东经和北纬为正。
+1. 点击 **切换星球**，或按 **Ctrl / ⌘ + K**。可以用中文或英文搜索星球和地标、拖动球面后点击选点，也可以输入十进制度数。东经和北纬为正。
 2. 点击 **查看天气**。在地球上，还可以授权使用设备位置。点一下星标就能收藏地点。
 3. 横向浏览未来 24 小时的气温和风速，展开七日预报中的日期查看详情。点选某个小时可预览当时的日照和天气，点击 **回到现在** 或按 **Esc** 退出预览。
 4. 点击 **查看晨昏线** 将镜头转到昼夜分界。转动星球和滚动列表时，时间与同一地点的日照保持一致。
@@ -62,7 +70,7 @@ npm run dev
 | 用途 | 命令 |
 | --- | --- |
 | 单元测试 | `npm test` |
-| 启动预览后运行浏览器测试 | `npm run test:scene`、`npm run test:ui`、`npm run test:offline` |
+| 启动预览后运行浏览器测试 | `npm run test:language`、`npm run test:scene`、`npm run test:ui`、`npm run test:offline` |
 | 同步 Capacitor 移动端项目 | `npm run sync:android` 或 `npm run sync:ios` |
 | 构建 Electron 桌面应用 | 先执行 `npm ci --prefix desktop`，再在 macOS 执行 `npm run dmg`，或在 Windows 执行 `npm run exe` |
 

@@ -10,14 +10,22 @@ Check the weather at home, then watch the Sun set over Valles Marineris on Mars.
 
 [Download the latest release](https://github.com/meanfan/orbit-weather/releases/latest) · [Report an issue](https://github.com/meanfan/orbit-weather/issues)
 
+**English and Simplified Chinese** are built in. Orbit Weather follows your system language by default. Choose **Settings → Language** to override it. Your preference is saved on this device and works offline.
+
+## Screenshots
+
+[![Widescreen Mars forecast for Valles Marineris](docs/images/wide-en.jpg)](docs/images/wide-en.jpg)
+
+[View the widescreen 3D location picker](docs/images/picker-en.jpg)
+
 <p align="center">
-  <img src="docs/images/mars.jpg" width="24%" alt="A crescent Mars above Valles Marineris">
-  <img src="docs/images/planets.jpg" width="24%" alt="Choose a planet or the Moon">
-  <img src="docs/images/earth.jpg" width="24%" alt="A rainy day in Beijing on the Earth globe">
-  <img src="docs/images/forecast.jpg" width="24%" alt="Weekly forecast and weather readings against falling snow">
+  <img src="docs/images/mars-en.jpg" width="24%" alt="A crescent Mars above Valles Marineris">
+  <img src="docs/images/planets-en.jpg" width="24%" alt="Choose a planet or the Moon">
+  <img src="docs/images/earth-en.jpg" width="24%" alt="A rainy day in Beijing on the Earth globe">
+  <img src="docs/images/forecast-en.jpg" width="24%" alt="Weekly forecast and weather readings against falling snow">
 </p>
 
-The app interface is in Simplified Chinese. The screenshots use sample weather to illustrate different conditions.
+The mobile Earth screenshots use sample weather to illustrate rain and snow.
 
 ## Downloads
 
@@ -32,19 +40,19 @@ The app interface is in Simplified Chinese. The screenshots use sample weather t
 
 ## Explore a world
 
-1. Choose **切换星球** (Switch planet), or press **Ctrl / ⌘ + K**. Search by name, rotate the globe and tap a point, or enter decimal coordinates. East and north are positive.
-2. Select **查看天气** (View weather). On Earth you can also use your device's location with permission. Mark a spot with the star to save it.
-3. Scroll through the next 24 hours or expand a day in the seven-day outlook. Tap an hour to preview its lighting and weather. Select **回到现在** (Now) or press **Esc** to return.
-4. Use **查看晨昏线** to center the day–night boundary. Moving the camera or scrolling preserves the time and the sunlight at each location.
+1. Choose **Switch planet**, or press **Ctrl / ⌘ + K**. Search for a planet or landmark in either language, rotate the globe and tap a point, or enter decimal coordinates. East and north are positive.
+2. Select **View weather**. On Earth you can also use your device's location with permission. Mark a spot with the star to save it.
+3. Scroll through the next 24 hours or expand a day in the seven-day outlook. Tap an hour to preview its lighting and weather. Select **Back to now** or press **Esc** to return.
+4. Use **Show day–night boundary** to center the day–night boundary. Moving the camera or scrolling preserves the time and the sunlight at each location.
 
-Clouds, rain, snow and drifting sand move behind the entire forecast. **设置** (Settings) includes units and reduced motion. Android also offers transparent system bars and immersive fullscreen.
+Clouds, rain, snow and drifting sand move behind the entire forecast. **Settings** includes units and reduced motion. Android also offers transparent system bars and immersive fullscreen.
 
 ## Data and privacy
 
 - **Earth** uses [Open-Meteo](https://open-meteo.com/) gridded forecasts and [geocoding](https://open-meteo.com/en/docs/geocoding-api) with GeoNames data. The app refreshes forecasts every 15 minutes. Check the provider's terms before commercial use.
 - **Other worlds** use approximate temperatures, pressures and winds based on location, illumination and planetary parameters. Mars uses a roughly 24-hour, 39-minute sol. Gas and ice giants use the 1-bar reference level. These estimates are for exploration and should not guide safety decisions.
 - **Daylight** follows orbital and rotation calculations from [Astronomy Engine](https://github.com/cosinekitty/astronomy). The clock refreshes every 15 seconds. Cloud maps, night lights and scenery are illustrative. The model omits refraction, terrain shadows and eclipses.
-- **Offline use** is available after initial caching. The last Earth forecast for the same place can be reused for an hour. Otherwise, offline estimates are labeled **离线估算**. Favorites and preferences stay on the device. Weather and search requests send coordinates or search terms to the data provider.
+- **Offline use** is available after initial caching. The last Earth forecast for the same place can be reused for an hour. Otherwise, offline estimates are labeled **Offline estimate**. Favorites and preferences stay on the device. Weather and search requests send coordinates or search terms to the data provider.
 
 ## Run locally
 
@@ -62,7 +70,7 @@ Open the URL shown by Vite. For a production preview, run `npm run build` and `n
 | Task | Command |
 | --- | --- |
 | Unit tests | `npm test` |
-| Browser checks with the preview running | `npm run test:scene`, `npm run test:ui`, `npm run test:offline` |
+| Browser checks with the preview running | `npm run test:language`, `npm run test:scene`, `npm run test:ui`, `npm run test:offline` |
 | Sync Capacitor projects | `npm run sync:android` or `npm run sync:ios` |
 | Package Electron desktop apps | `npm ci --prefix desktop`, then `npm run dmg` on macOS or `npm run exe` on Windows |
 

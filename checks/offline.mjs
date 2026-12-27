@@ -4,7 +4,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
   args: ['--no-sandbox'],
 })
-const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+const ctx = await browser.newContext({ locale: 'zh-CN', viewport: { width: 1280, height: 900 } })
 const page = await ctx.newPage()
 const base = process.env.APP_URL || 'http://localhost:4173'
 const button = (name) => page.getByRole('button', { name, exact: true })

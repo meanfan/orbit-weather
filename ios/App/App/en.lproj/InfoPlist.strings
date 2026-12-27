@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "Orbit Weather";
+"NSLocationWhenInUseUsageDescription" = "Use your location to show the local forecast when you choose Use my location.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "Use your location to show the local forecast when you choose Use my location.";
+"NSLocationUsageDescription" = "Use your location to show the local forecast when you choose Use my location.";

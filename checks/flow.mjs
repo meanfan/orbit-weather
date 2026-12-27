@@ -8,6 +8,7 @@ const errors = []
 const base = process.env.APP_URL || 'http://localhost:4173'
 async function sample(mobile) {
   const p = await browser.newPage({
+    locale: 'zh-CN',
     viewport: mobile ? { width: 390, height: 844 } : { width: 1366, height: 860 },
     hasTouch: mobile,
     isMobile: mobile,

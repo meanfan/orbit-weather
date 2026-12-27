@@ -1,0 +1,4 @@
+"CFBundleDisplayName" = "星际天气";
+"NSLocationWhenInUseUsageDescription" = "点击定位按钮时使用设备位置，查询附近天气。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "点击定位按钮时使用设备位置，查询附近天气。";
+"NSLocationUsageDescription" = "点击定位按钮时使用设备位置，查询附近天气。";

@@ -532,3 +532,48 @@ button.pref svg:last-child {
 .popup input:focus-visible {
   outline: none;
 }
+.pref .tabs button {
+  white-space: nowrap;
+}
+.pref.language .tabs button {
+  padding-inline: 12px;
+}
+.fav-tile > div,
+.place-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.fav-tile small,
+.place-row small {
+  white-space: normal;
+  line-height: 1.45;
+}
+@media (max-width: 430px) {
+  .pref {
+    font-size: 14px;
+    gap: 6px;
+  }
+  .pref.language .tabs button {
+    padding-inline: 9px;
+  }
+  :lang(en) .fav-tile {
+    padding-inline: 9px;
+  }
+  :lang(en) .map-stage .orbit-tools span {
+    font-size: 11px;
+  }
+}
+@media (max-width: 360px) {
+  .pref .tabs button {
+    padding-inline: 7px;
+  }
+  .pref.language .tabs button {
+    padding-inline: 6px;
+  }
+  :lang(en) .search-box input {
+    font-size: 14px;
+  }
+  :lang(en) .fav-tile .small {
+    display: none;
+  }
+}

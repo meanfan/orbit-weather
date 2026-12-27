@@ -1,3 +1,4 @@
+import { useLocale } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import {
   CalendarDays,
@@ -89,6 +90,7 @@ export function Hourly({
   selected,
   onSelect,
 }: PanelProps & { selected: number; onSelect: (i: number) => void }) {
+  const { t, label } = useLocale()
   const [wind, setWind] = useState(false)
   const [pos, setPos] = useState({ start: true, end: false })
   const track = useRef<HTMLDivElement>(null)
@@ -119,24 +121,24 @@ export function Hourly({
       <div className="card-head">
         <h2>
           <Clock3 />
-          24 小时预报
+          {t('24 小时预报')}
         </h2>
         <div className="hour-controls">
           {!planets[place.body].bare && (
             <div className="tabs">
               <button aria-pressed={!wind} onClick={() => setWind(false)}>
-                气温
+                {t('气温')}
               </button>
               <button aria-pressed={wind} onClick={() => setWind(true)}>
-                风速
+                {t('风速')}
               </button>
             </div>
           )}
           <div className="pager">
-            <button disabled={pos.start} aria-label="向前查看预报" onClick={() => scroll(-1)}>
+            <button disabled={pos.start} aria-label={t('向前查看预报')} onClick={() => scroll(-1)}>
               <ChevronLeft />
             </button>
-            <button disabled={pos.end} aria-label="向后查看预报" onClick={() => scroll(1)}>
+            <button disabled={pos.end} aria-label={t('向后查看预报')} onClick={() => scroll(1)}>
               <ChevronRight />
             </button>
           </div>
@@ -145,7 +147,7 @@ export function Hourly({
       <div
         className="scroller"
         tabIndex={0}
-        aria-label="逐时趋势，向右滚动查看更多"
+        aria-label={t('逐时趋势，向右滚动查看更多')}
         ref={track}
         onScroll={check}
       >
@@ -161,9 +163,9 @@ export function Hourly({
                 onClick={() => onSelect(i === selected ? 0 : i)}
                 key={i}
                 title={
-                  h.label +
+                  label(h.label) +
                   ' · ' +
-                  h.desc +
+                  label(h.desc) +
                   ' · ' +
                   temp(h.temp, units) +
                   ' · ' +
@@ -172,8 +174,8 @@ export function Hourly({
                   units.speed
                 }
               >
-                <span>{h.label}</span>
-                <span aria-label={h.desc} role="img">
+                <span>{label(h.label)}</span>
+                <span aria-label={label(h.desc)} role="img">
                   <Symbol sky={h.sky} size={32} />
                 </span>
                 <strong>
@@ -197,6 +199,7 @@ export function Hourly({
 }
 
 export function Week({ data, units, place }: PanelProps) {
+  const { t, label } = useLocale()
   const [expanded, setExpanded] = useState(-1)
   const lo = Math.min(...data.days.map((d) => d.low)),
     hi = Math.max(...data.days.map((d) => d.high)),
@@ -204,12 +207,13 @@ export function Week({ data, units, place }: PanelProps) {
   return (
     <section className="card week">
       <h2>
-        <CalendarDays />7 日预报
+        <CalendarDays />
+        {t('7 日预报')}
       </h2>
       {data.days.map((d, i) => (
         <div key={i} className="day" data-weather={d.sky}>
           <button onClick={() => setExpanded(expanded === i ? -1 : i)} aria-expanded={i === expanded}>
-            <span className="day-label">{d.label}</span>
+            <span className="day-label">{label(d.label)}</span>
             <Symbol sky={d.sky} size={26} />
             <span className="dmin">{temp(d.low, units)}</span>
             <div className="range">
@@ -221,14 +225,14 @@ export function Week({ data, units, place }: PanelProps) {
           </button>
           {expanded === i && (
             <div className="day-detail">
-              <strong>{d.desc}</strong>
+              <strong>{label(d.desc)}</strong>
               <span>
-                温差 {Math.round((d.high - d.low) * (units.temp === '°F' ? 1.8 : 1))}
+                {t('温差')} {Math.round((d.high - d.low) * (units.temp === '°F' ? 1.8 : 1))}
                 {units.temp}
               </span>
               {!planets[place.body].bare && (
                 <span>
-                  最大风速 {speed(d.wind, units)} {units.speed}
+                  {t('最大风速')} {speed(d.wind, units)} {units.speed}
                 </span>
               )}
             </div>
@@ -240,6 +244,7 @@ export function Week({ data, units, place }: PanelProps) {
 }
 
 function Dial({ angle, compass = false }: { angle: number; compass?: boolean }) {
+  const { t } = useLocale()
   return (
     <svg viewBox="-52 -52 104 104" aria-hidden="true" className="dial">
       {Array.from({ length: 60 }, (_, i) =>
@@ -255,7 +260,7 @@ function Dial({ angle, compass = false }: { angle: number; compass?: boolean }) 
       )}
       {compass ? (
         <>
-          {['北', '东', '南', '西'].map((s, i) => (
+          {(['北', '东', '南', '西'] as const).map((s, i) => (
             <text
               key={s}
               textAnchor="middle"
@@ -264,7 +269,7 @@ function Dial({ angle, compass = false }: { angle: number; compass?: boolean }) 
               fill="#bbbfd0"
               fontSize="10"
             >
-              {s}
+              {t(s)}
             </text>
           ))}
           <g transform={'rotate(' + angle + ')'}>
@@ -289,6 +294,7 @@ function Dial({ angle, compass = false }: { angle: number; compass?: boolean }) 
   )
 }
 export function Metrics({ data, place, units, currentOnly }: PanelProps & { currentOnly: boolean }) {
+  const { t, label, en, planetName } = useLocale()
   const planet = planets[place.body]
   const pressure = place.body === 'venus' ? data.pressure / 1000 : data.pressure
   const gauge =
@@ -306,25 +312,25 @@ export function Metrics({ data, place, units, currentOnly }: PanelProps & { curr
           <section className="card metric">
             <h2>
               <Wind />
-              {currentOnly ? '当前风速' : '风速'}
+              {currentOnly ? t('当前风速') : t('风速')}
             </h2>
             <div className="reading">
               {speed(data.wind, units)} <span>{units.speed}</span>
             </div>
             <p>
-              {compass(data.direction)} {Math.round(data.direction) % 360}°
+              {label(compass(data.direction))} {Math.round(data.direction) % 360}°
             </p>
             <Dial angle={data.direction} compass />
           </section>
           <section className="card metric">
             <h2>
               <Gauge />
-              {currentOnly ? '当前气压' : '气压'}
+              {currentOnly ? t('当前气压') : t('气压')}
             </h2>
             <div className="reading">
               {+pressure.toFixed(1)} <span>{place.body === 'venus' ? 'bar' : 'hPa'}</span>
             </div>
-            <p>{planet.gas ? '参考气压层' : place.body === 'earth' ? '地面气压' : '表面气压'}</p>
+            <p>{planet.gas ? t('参考气压层') : place.body === 'earth' ? t('地面气压') : t('表面气压')}</p>
             <Dial angle={gauge} />
           </section>
         </>
@@ -334,24 +340,24 @@ export function Metrics({ data, place, units, currentOnly }: PanelProps & { curr
           <>
             <h2>
               <Droplets />
-              {currentOnly ? '当前湿度' : '湿度'}
+              {currentOnly ? t('当前湿度') : t('湿度')}
             </h2>
             <div className="reading">
               {Math.round(data.humidity)} <span>%</span>
             </div>
-            <p>相对湿度</p>
+            <p>{t('相对湿度')}</p>
             <Droplets className="sun-art water" />
           </>
         ) : (
           <>
             <h2>
               <Sun />
-              太阳辐照度
+              {t('太阳辐照度')}
             </h2>
             <div className="reading">
               {data.solar} <span>W/m²</span>
             </div>
-            <p>{planet.bare ? '水平面估算' : '大气顶估算'}</p>
+            <p>{planet.bare ? t('水平面估算') : t('大气顶估算')}</p>
             <Sun className="sun-art" />
           </>
         )}
@@ -359,21 +365,30 @@ export function Metrics({ data, place, units, currentOnly }: PanelProps & { curr
       <section className="card metric">
         <h2>
           <Weight />
-          重力加速度
+          {t('重力加速度')}
         </h2>
         <div className="reading">
           {planet.gravity} <span>m/s²</span>
         </div>
-        <p>地球的 {(planet.gravity / 9.81).toFixed(2)} 倍</p>
+        <p>
+          {en
+            ? (planet.gravity / 9.81).toFixed(2) + ' × Earth'
+            : '地球的 ' + (planet.gravity / 9.81).toFixed(2) + ' 倍'}
+        </p>
         <Globe key={place.body} place={place} mode="small" />
       </section>
       {planet.bare && (
         <section className="card metric bare">
           <h2>
             <Orbit />
-            近真空环境
+            {t('近真空环境')}
           </h2>
-          <p>{planet.name}没有足以形成常规天气的大气层。气温显示为地表温度估算值，风速和气压不适用。</p>
+          <p>
+            {en
+              ? (place.body === 'moon' ? 'The Moon' : planetName(place.body)) +
+                ' has too little atmosphere for weather. Temperatures are surface estimates. Wind and pressure do not apply.'
+              : planet.name + '没有足以形成常规天气的大气层。气温显示为地表温度估算值，风速和气压不适用。'}
+          </p>
         </section>
       )}
     </div>

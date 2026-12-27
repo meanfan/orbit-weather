@@ -20,6 +20,11 @@ mac:
   identity: "-"
   hardenedRuntime: false
   target: dmg
+  extraResources:
+    - from: ../ios/App/App/en.lproj
+      to: en.lproj
+    - from: ../ios/App/App/zh-Hans.lproj
+      to: zh-Hans.lproj
   extendInfo:
-    NSLocationUsageDescription: 点击定位按钮时使用设备位置，查询附近天气。
-    NSLocationWhenInUseUsageDescription: 点击定位按钮时使用设备位置，查询附近天气。
+    NSLocationUsageDescription: Use your location to show the local forecast when you choose Use my location.
+    NSLocationWhenInUseUsageDescription: Use your location to show the local forecast when you choose Use my location.

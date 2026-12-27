@@ -1,3 +1,4 @@
+import { LanguageProvider, useLocale } from './i18n'
 import { useEffect, useState, type CSSProperties } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ChevronDown, CircleHelp, Clock3, Info, MapPin, Orbit, Settings, Star } from 'lucide-react'
@@ -17,6 +18,7 @@ import './scene.css'
 import './forecast-scene.css'
 
 function App() {
+  const { t, en, label, status: sourceName, planetName, placeName } = useLocale()
   const [place, setPlace] = useStored('place', initial)
   const [favorites, setFavorites] = useStored<Place[]>('favorites', [])
   const [units, setUnits] = useStored<Units>('units', { temp: '°C', speed: 'm/s' })
@@ -71,8 +73,8 @@ function App() {
     setModal({ type: 'map', point: place })
   }
   useEffect(() => {
-    document.title = '星际天气 · ' + planet.name + ' · ' + place.name
-  }, [place, planet])
+    document.title = [t('星际天气'), planetName(body), placeName(place)].join(' · ')
+  }, [place, body, t, planetName, placeName])
   useEffect(() => {
     function keyboard(e: KeyboardEvent) {
       if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setPreview(0)
@@ -84,13 +86,7 @@ function App() {
     document.addEventListener('keydown', keyboard)
     return () => document.removeEventListener('keydown', keyboard)
   }, [])
-  const status = {
-    model: '模型估算',
-    earth: 'Open-Meteo',
-    loading: '正在更新',
-    offline: '离线估算',
-    cache: '缓存预报',
-  }[data.source]
+  const status = sourceName(data.source)
   const summary = temp(hour.temp, units)
   return (
     <SolarTime.Provider value={time}>
@@ -99,30 +95,30 @@ function App() {
         <header className="shell">
           <div className="brand">
             <img src="/mark.svg" width="42" height="42" alt="" />
-            星际天气
+            {t('星际天气')}
           </div>
           <nav>
             <button
               className="switch"
               onClick={() => setModal({ type: 'planets' })}
-              title="切换星球 (Ctrl / ⌘ + K)"
+              title={t('切换星球') + ' (Ctrl / ⌘ + K)'}
             >
               <Orbit size={19} />
-              切换星球
+              {t('切换星球')}
               <ChevronDown size={15} />
             </button>
             <button
               className={'icon-btn' + (favorite ? ' saved' : '')}
-              aria-label="收藏地点"
-              title="收藏地点"
+              aria-label={t('收藏地点')}
+              title={t('收藏地点')}
               onClick={() => setModal({ type: 'favorites' })}
             >
               <Star fill={favorite ? 'currentColor' : 'none'} />
             </button>
             <button
               className="icon-btn"
-              aria-label="设置"
-              title="设置"
+              aria-label={t('设置')}
+              title={t('设置')}
               onClick={() => setModal({ type: 'settings' })}
             >
               <Settings />
@@ -133,13 +129,13 @@ function App() {
           <section className="hero">
             <div className="overview">
               <h1>
-                {planet.name}
-                <span>{body}</span>
+                {planetName(body)}
+                {!en && <span>{body}</span>}
               </h1>
               <div className="where">
-                <button onClick={openMap} title="选择位置">
+                <button onClick={openMap} title={t('选择位置')}>
                   <MapPin size={20} />
-                  <span>{place.name}</span>
+                  <span>{placeName(place)}</span>
                   <ChevronDown size={16} />
                 </button>
                 <span className="coords">{formatCoords(place)}</span>
@@ -158,12 +154,12 @@ function App() {
                 <div className="conditions">
                   <div>
                     <Symbol sky={hour.sky} size={44} />
-                    {hour.desc}
+                    {label(hour.desc)}
                   </div>
                   <p>
-                    最高 {temp(day.high, units)}
+                    {t('最高')} {temp(day.high, units)}
                     <span />
-                    最低 {temp(day.low, units)}
+                    {t('最低')} {temp(day.low, units)}
                   </p>
                 </div>
               </div>
@@ -171,16 +167,16 @@ function App() {
                 <span>
                   <Clock3 size={16} />
                   {selected
-                    ? (hour.tomorrow ? '明天 ' : '今天 ') + hour.label
-                    : data.timeLabel + ' ' + clock(data.hour)}
+                    ? t(hour.tomorrow ? '明天' : '今天') + ' ' + hour.label
+                    : label(data.timeLabel) + ' ' + clock(data.hour)}
                 </span>
                 {selected > 0 && (
                   <button className="back-live" onClick={() => selectHour(0)}>
-                    回到现在
+                    {t('回到现在')}
                   </button>
                 )}
                 <b />
-                <button onClick={() => setModal({ type: 'about' })} title="数据来源与计算方式">
+                <button onClick={() => setModal({ type: 'about' })} title={t('数据来源与计算方式')}>
                   <i className={data.source} />
                   {status}
                   <Info size={14} />
@@ -224,12 +220,12 @@ function App() {
           </div>
           <footer>
             <span>
-              {planet.name} · {planet.gas ? '1 bar 参考气压层' : planet.bare ? '地表温度' : status}
-              {body === 'mars' ? ' · 每火星日约 24 小时 39 分' : ''}
+              {planetName(body)} · {planet.gas ? t('1 bar 参考气压层') : planet.bare ? t('地表温度') : status}
+              {body === 'mars' ? ' · ' + t('每火星日约 24 小时 39 分') : ''}
             </span>
             <button onClick={() => setModal({ type: 'about' })}>
               <CircleHelp size={15} />
-              数据来源与说明
+              {t('数据来源与说明')}
             </button>
           </footer>
         </main>
@@ -256,7 +252,11 @@ function App() {
     </SolarTime.Provider>
   )
 }
-createRoot(document.getElementById('root')!).render(<App />)
+createRoot(document.getElementById('root')!).render(
+  <LanguageProvider>
+    <App />
+  </LanguageProvider>,
+)
 
 if (import.meta.env.MODE !== 'native' && import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}))

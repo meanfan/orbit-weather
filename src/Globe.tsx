@@ -1,3 +1,4 @@
+import { useLocale } from './i18n'
 import {
   createContext,
   useContext,
@@ -64,6 +65,7 @@ function Rings({ view, front }: { view: View; front?: boolean }) {
 }
 
 export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false }: Props) {
+  const { t, en, planetName, placeName } = useLocale()
   const { body } = place,
     mini = mode === 'small'
   const [view, setView] = useState(() => initialView(place, mode))
@@ -235,7 +237,10 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false 
         <canvas
           ref={canvas}
           aria-hidden={mini}
-          aria-label={planets[body].name + '三维球面，拖动旋转，点击选点'}
+          aria-label={
+            planetName(body) +
+            (en ? ' globe. Drag to rotate, tap to select a point.' : '三维球面，拖动旋转，点击选点')
+          }
           onPointerDown={begin}
           onPointerMove={move}
           onPointerUp={end}
@@ -251,7 +256,7 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false 
               setAttempt((n) => n + 1)
             }}
           >
-            重新加载星球
+            {t('重新加载星球')}
           </button>
         )}
         {!mini && !failed && dot.z > 0 && (
@@ -267,7 +272,7 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false 
                 </svg>
                 <span>
                   <MapPin size={14} />
-                  {place.name}
+                  <b>{placeName(place)}</b>
                 </span>
               </div>
             )}
@@ -278,12 +283,12 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false 
         <div className="orbit-tools">
           <span>
             <Rotate3D size={16} />
-            拖动旋转 · 点击选点
+            {t('拖动旋转 · 点击选点')}
           </span>
           {!horizon && (dot.z < 0.45 || moving) && (
             <button
-              aria-label="回到选中位置"
-              title="回到选中位置"
+              aria-label={t('回到选中位置')}
+              title={t('回到选中位置')}
               className="tool-btn"
               onClick={() => flyTo(initialView(place, mode), 520)}
             >
@@ -293,8 +298,8 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false 
           {mode === 'hero' && (
             <button
               className="tool-btn daylight"
-              title={horizon ? '回到选中位置' : '查看晨昏线'}
-              aria-label={horizon ? '回到选中位置' : '查看晨昏线'}
+              title={horizon ? t('回到选中位置') : t('查看晨昏线')}
+              aria-label={horizon ? t('回到选中位置') : t('查看晨昏线')}
               aria-pressed={horizon}
               onClick={showHorizon}
             >
@@ -302,7 +307,12 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false 
             </button>
           )}
           {onExpand && (
-            <button title="放大选择位置" aria-label="放大选择位置" className="tool-btn" onClick={onExpand}>
+            <button
+              title={t('放大选择位置')}
+              aria-label={t('放大选择位置')}
+              className="tool-btn"
+              onClick={onExpand}
+            >
               <Maximize2 />
             </button>
           )}

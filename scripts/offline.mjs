@@ -1,6 +1,14 @@
 // Precache only the versioned app shell and maps. Weather and location queries stay out of CacheStorage.
 import { readdirSync, writeFileSync } from 'node:fs'
-const files = ['/', '/manifest.webmanifest', '/mark.svg', '/sky.webp', '/icon-192.png', '/icon-512.png']
+const files = [
+  '/',
+  '/manifest.webmanifest',
+  '/manifest-en.webmanifest',
+  '/mark.svg',
+  '/sky.webp',
+  '/icon-192.png',
+  '/icon-512.png',
+]
 for (const folder of ['maps', 'assets'])
   for (const name of readdirSync('dist/' + folder)) files.push('/' + folder + '/' + name)
 writeFileSync(
