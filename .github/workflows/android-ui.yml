@@ -29,7 +29,8 @@ jobs:
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
           mkdir -p "$ANDROID_AVD_HOME"
           image='system-images;android-35;google_apis;x86_64'
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$image"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "$image"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
           avd="$ANDROID_AVD_HOME/weather.avd"
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n weather -p "$avd" -k "$image" -d pixel_6
           test -s "$avd/config.ini"
