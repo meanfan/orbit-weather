@@ -198,7 +198,7 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight }: Weather)
         (day ? ' sunlit' : ' night-side') +
         (twilight ? ' twilight' : '') +
         (animate ? '' : ' paused') +
-        (storm ? ' blowing-sand' : dust ? ' suspended-sand' : '')
+        (storm ? ' blowing-sand' : '')
       }
       style={
         {
@@ -211,16 +211,16 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight }: Weather)
     >
       <div className="high-sky" />
       <div className="airlight" />
-      {!planet.bare && (
+      {!planet.bare && !storm && (
         <div className="vapour">
           <div />
           <div />
         </div>
       )}
-      {bank > 0 && <div className="cloud-bank" />}
+      {bank > 0 && !storm && <div className="cloud-bank" />}
       {sky === 'storm' && <div className="distant-flash" />}
       {(sand || planet.bare) && <div className="ground" />}
-      {dust && (
+      {storm && (
         <div className="sand-plumes">
           <i />
           <i />

@@ -29,18 +29,7 @@ public class MainActivity extends BridgeActivity {
         // sky edge to edge on every version and inset only the HTML controls.
         WebView page = bridge.getWebView();
         ViewCompat.setOnApplyWindowInsetsListener(decor, (view, insets) -> {
-            Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            int keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
-            view.setPadding(0, 0, 0, keyboard);
-            float scale = view.getResources().getDisplayMetrics().density;
-            page.evaluateJavascript(
-                "((s)=>{" +
-                inset("top", safe.top, scale) +
-                inset("right", safe.right, scale) +
-                inset("bottom", Math.max(0, safe.bottom - keyboard), scale) +
-                inset("left", safe.left, scale) +
-                "})(document.documentElement.style)", null
-            );
+            applyInsets(view, page, insets);
             // The WebView already ends at the keyboard. Don't shrink its visual viewport twice.
             return new WindowInsetsCompat.Builder(insets)
                 .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
@@ -48,12 +37,40 @@ public class MainActivity extends BridgeActivity {
                 .build();
         });
         bridge.addWebViewListener(new WebViewListener() {
+            // Early dispatch can precede the new document. Reapply the actual
+            // root insets even if the window dimensions have not changed.
+            private void refresh(WebView view) {
+                WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(decor);
+                if (insets != null) applyInsets(decor, view, insets);
+            }
+
             @Override
             public void onPageCommitVisible(WebView view, String url) {
-                ViewCompat.requestApplyInsets(decor);
+                refresh(view);
+            }
+
+            @Override
+            public void onPageLoaded(WebView view) {
+                refresh(view);
             }
         });
         ViewCompat.requestApplyInsets(decor);
+    }
+
+    private static void applyInsets(View decor, WebView page, WindowInsetsCompat insets) {
+        Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+        int ime = WindowInsetsCompat.Type.ime();
+        int keyboard = insets.isVisible(ime) ? insets.getInsets(ime).bottom : 0;
+        decor.setPadding(0, 0, 0, keyboard);
+        float scale = decor.getResources().getDisplayMetrics().density;
+        page.evaluateJavascript(
+            "((s)=>{" +
+            inset("top", safe.top, scale) +
+            inset("right", safe.right, scale) +
+            inset("bottom", Math.max(0, safe.bottom - keyboard), scale) +
+            inset("left", safe.left, scale) +
+            "})(document.documentElement.style)", null
+        );
     }
 
     private static String inset(String edge, int pixels, float density) {

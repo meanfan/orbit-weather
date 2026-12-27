@@ -46,7 +46,7 @@ jobs:
           # Avoid GPU driver differences across hosted Linux machines.
           sed -i -E 's/^hw.lcd.width *=.*/hw.lcd.width=720/;s/^hw.lcd.height *=.*/hw.lcd.height=1280/;s/^hw.lcd.density *=.*/hw.lcd.density=320/' "$avd/config.ini"
           adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd weather -no-window -no-audio -no-snapshot -no-boot-anim -no-metrics -gpu swiftshader -feature -Vulkan -memory 2048 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd weather -no-window -no-audio -no-snapshot -no-boot-anim -no-metrics -gpu off -feature -Vulkan -memory 2048 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
           for attempt in {1..100}; do
             if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
@@ -58,6 +58,7 @@ jobs:
           done
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
+          adb shell settings put global window_animation_scale 0
           adb shell wm size
           adb shell wm density
           adb install android/app/build/outputs/apk/debug/app-debug.apk
