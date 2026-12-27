@@ -1,7 +1,7 @@
 {
   "name": "orbit-weather",
   "productName": "星际天气",
-  "version": "1.1.2",
+  "version": "1.2.0",
   "description": "探索地球天气与太阳系星球气候",
   "author": "meanfan",
   "private": true,
