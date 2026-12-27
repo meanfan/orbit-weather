@@ -4,7 +4,7 @@
 
 [![最新版本](https://img.shields.io/github/v/release/meanfan/orbit-weather?label=Release)](https://github.com/meanfan/orbit-weather/releases/latest)
 [![构建](https://github.com/meanfan/orbit-weather/actions/workflows/packages.yml/badge.svg)](https://github.com/meanfan/orbit-weather/actions/workflows/packages.yml)
-[![代码许可 MIT-NC](https://img.shields.io/badge/code-MIT--NC-blue)](LICENSE)
+[![代码许可 MITNC-1.0](https://img.shields.io/badge/code-MITNC--1.0-red)](LICENSE)
 
 查完家门口的天气，再去火星水手峡谷看一场日落。星际天气支持在三维球面上探索太阳系八大行星和月球。地球预报来自 Open-Meteo，其余八个天体采用科普模型估算。
 
@@ -78,7 +78,9 @@ npm run dev
 
 ## 资源与许可
 
-应用代码采用 [MIT 非商业许可（MIT-NC）](LICENSE)，这是基于 MIT 的自定义许可。保留版权声明和许可声明后，可出于非商业目的使用、修改和再分发代码。**商业使用须事先另获版权所有者授权。**
+应用代码采用 [MIT + NO CLAUDE License（MITNC-1.0）](LICENSE)。除第 2 条规定的 Anthropic, PBC 及相关主体和系统外，其他使用者可依许可商用、修改和再分发。副本须保留版权声明、许可声明和第 2 条，再分发及衍生作品仍受第 2 条约束。
+
+可在应用内的 **设置 → 数据来源与说明 → 许可证** 离线查看许可原文和第三方声明。
 
 已发布的 [v1.0.0](https://github.com/meanfan/orbit-weather/blob/v1.0.0/LICENSE) 和 [v1.1.0](https://github.com/meanfan/orbit-weather/blob/v1.1.0/LICENSE) 仍适用原 MIT 许可。第三方资源遵循各自的许可条款。
 

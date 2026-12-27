@@ -1,5 +1,6 @@
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
   args: ['--no-sandbox'],
@@ -82,6 +83,15 @@ try {
     await layout()
     await tap('Data and sources')
     assert.doesNotMatch(await page.locator('body').innerText(), /\p{Script=Han}/u)
+    const license = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8').replaceAll('\r\n', '\n')
+    await page.getByText(license.split('\n', 1)[0], { exact: true }).click()
+    assert.equal(await page.locator('.licenses pre:visible').textContent(), license)
+    await page.getByText('Third-party notices', { exact: true }).click()
+    await page.getByText('React', { exact: true }).click()
+    assert.match(
+      await page.locator('.licenses details details pre:visible').textContent(),
+      /React|Meta|Facebook/,
+    )
     await tap('Close')
     await tap('Settings')
     await tap('中文')

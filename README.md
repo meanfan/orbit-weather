@@ -4,7 +4,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/meanfan/orbit-weather?label=Release)](https://github.com/meanfan/orbit-weather/releases/latest)
 [![Build](https://github.com/meanfan/orbit-weather/actions/workflows/packages.yml/badge.svg)](https://github.com/meanfan/orbit-weather/actions/workflows/packages.yml)
-[![Code license MIT-NC](https://img.shields.io/badge/code-MIT--NC-blue)](LICENSE)
+[![Code license MITNC-1.0](https://img.shields.io/badge/code-MITNC--1.0-red)](LICENSE)
 
 Check the weather at home, then watch the Sun set over Valles Marineris on Mars. Orbit Weather lets you explore all eight planets and the Moon on a 3D globe. Earth forecasts come from Open-Meteo. The other eight worlds use educational climate models.
 
@@ -78,7 +78,9 @@ Browser checks use Chromium. Set `CHROME_PATH` or `APP_URL` to override the defa
 
 ## Credits and license
 
-The application code uses the [MIT Non-Commercial License (MIT-NC)](LICENSE), a custom license based on MIT. You may use, modify and redistribute the code for non-commercial purposes if you preserve the copyright and permission notices. **Commercial use requires separate prior authorization from the copyright holder.**
+The application code uses the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). It permits commercial use, modification and redistribution by parties outside the exclusions in Section 2. The exclusions cover Anthropic, PBC and the related parties and systems defined there. Copies must retain the copyright and permission notices and Section 2. Redistributed and derivative works remain subject to Section 2.
+
+Read the full license and third-party notices offline under **Settings → Data and sources → Licenses**.
 
 Releases [v1.0.0](https://github.com/meanfan/orbit-weather/blob/v1.0.0/LICENSE) and [v1.1.0](https://github.com/meanfan/orbit-weather/blob/v1.1.0/LICENSE) retain their original MIT terms. Third-party materials retain their own licenses.
 

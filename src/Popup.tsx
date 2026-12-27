@@ -20,7 +20,14 @@ import {
 import { Globe } from './Globe'
 import { bodies, formatCoords, identify, key, planets, sites, type Body, type Place } from './planets'
 import type { Forecast, Units } from './weather'
+import appLicense from '../LICENSE?raw'
 import './popup.css'
+
+const notices = import.meta.glob<string>('../LICENSES/*.txt', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+})
 
 export type Modal =
   { type: 'planets' | 'favorites' | 'settings' | 'about' } | { type: 'map'; point: Place } | null
@@ -699,6 +706,22 @@ function Sources({ data, place, retry }: Props) {
           Open-Meteo。仅点击定位按钮时申请设备位置。
         </p>
       )}
+      <section className="licenses">
+        <h3>{t('许可证')}</h3>
+        <details>
+          <summary lang="en">{appLicense.split('\n', 1)[0]}</summary>
+          <pre lang="en">{appLicense}</pre>
+        </details>
+        <details>
+          <summary>{t('第三方许可声明')}</summary>
+          {Object.entries(notices).map(([path, text]) => (
+            <details key={path}>
+              <summary>{path.slice('../LICENSES/'.length, -4)}</summary>
+              <pre lang="en">{text}</pre>
+            </details>
+          ))}
+        </details>
+      </section>
     </div>
   )
 }

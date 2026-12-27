@@ -140,6 +140,8 @@ export const english = {
   刷新地球天气: 'Refresh Earth forecast',
   光影与天气场景: 'Light and weather',
   地图与隐私: 'Maps and privacy',
+  许可证: 'Licenses',
+  第三方许可声明: 'Third-party notices',
   '在 3D 星球上选择经纬度，查看地球天气预报与太阳系星球气候模拟。':
     'Pick a point on a 3D globe to see Earth forecasts and simulated climates across the Solar System.',
 } as const

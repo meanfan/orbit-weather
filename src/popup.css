@@ -397,6 +397,26 @@ button.pref svg:last-child {
 .sources .save-btn {
   margin-bottom: 8px;
 }
+.licenses details {
+  margin-top: 8px;
+}
+.licenses summary {
+  cursor: pointer;
+  padding-block: 8px;
+  font-size: 14px;
+  color: var(--accent);
+}
+.licenses details details {
+  padding-left: 14px;
+  border-left: 1px solid var(--edge);
+}
+.licenses pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  font: 12px/1.6 ui-monospace, monospace;
+  color: #c3cbda;
+}
 @media (hover: hover) {
   .planet-tile:hover,
   .places button:hover,
