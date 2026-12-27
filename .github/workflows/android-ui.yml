@@ -22,7 +22,13 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: gradle
-      - name: Start an Android 15 phone
+      - name: Build both APKs before allocating memory to the emulator
+        run: |
+          npm ci
+          npm run sync:android
+          cd android
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Run Android 15 edge-to-edge, immersive and rotation tests
         run: |
           sudo chown "$USER" /dev/kvm
           export ANDROID_USER_HOME="$RUNNER_TEMP/weather-android"
@@ -37,8 +43,10 @@ jobs:
           # Recent command-line tools may put the AVD index under XDG_CONFIG_HOME.
           printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$avd" > "$ANDROID_AVD_HOME/weather.ini"
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx weather
+          # Avoid GPU driver differences across hosted Linux machines.
+          sed -i -E 's/^hw.lcd.width *=.*/hw.lcd.width=720/;s/^hw.lcd.height *=.*/hw.lcd.height=1280/;s/^hw.lcd.density *=.*/hw.lcd.density=320/' "$avd/config.ini"
           adb start-server
-          "$ANDROID_HOME/emulator/emulator" -avd weather -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          "$ANDROID_HOME/emulator/emulator" -avd weather -no-window -no-audio -no-snapshot -no-boot-anim -no-metrics -gpu swiftshader -feature -Vulkan -memory 2048 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           pid=$!
           for attempt in {1..100}; do
             if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
@@ -50,9 +58,16 @@ jobs:
           done
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
-      - name: Verify edge-to-edge, immersive mode and rotation
+          adb shell wm size
+          adb shell wm density
+          adb install android/app/build/outputs/apk/debug/app-debug.apk
+          adb install android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          adb logcat -v brief AndroidRuntime:E SystemBarsCheck:I chromium:E '*:S' > "$RUNNER_TEMP/test.log" &
+          adb shell am instrument -w -e class com.meanfan.orbitweather.SystemBarsTest \
+            com.meanfan.orbitweather.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/result.txt"
+          grep -F 'OK (1 test)' "$RUNNER_TEMP/result.txt"
+      - name: Show Android diagnostics
+        if: failure()
         run: |
-          npm ci
-          npm run sync:android
-          cd android
-          ./gradlew --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.meanfan.orbitweather.SystemBarsTest
+          tail -50 "$RUNNER_TEMP/emulator.log" || true
+          tail -50 "$RUNNER_TEMP/test.log" || true

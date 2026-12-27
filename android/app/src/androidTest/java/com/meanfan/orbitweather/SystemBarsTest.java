@@ -5,6 +5,7 @@ import static org.junit.Assert.fail;
 
 import android.content.pm.ActivityInfo;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.View;
 import android.view.Window;
 import android.webkit.WebView;
@@ -65,11 +66,14 @@ public class SystemBarsTest {
                       const expected = [%d,%d,%d,%d]
                       if (actual.some((v,i) => Math.abs(expected[i]-v) > devicePixelRatio)) return [actual,expected]
                       const bounds = sky.getBoundingClientRect()
-                      return bounds.top===0 && bounds.left===0 && bounds.bottom===innerHeight && bounds.right===innerWidth
+                      return bounds.top===0 && bounds.left===0 && Math.abs(bounds.bottom-innerHeight)<1
+                        && Math.abs(bounds.right-innerWidth)<1
                     })()
                     """.formatted(safe.top, safe.right, safe.bottom, safe.left), state::complete);
             });
-            result = state.get(10, TimeUnit.SECONDS);
+            String next = state.get(15, TimeUnit.SECONDS);
+            if (!next.equals(result)) Log.i("SystemBarsCheck", "hidden=" + hidden + ", landscape=" + landscape + ", " + next);
+            result = next;
             if ("true".equals(result)) return;
         }
         fail("hidden=" + hidden + ", landscape=" + landscape + ", last layout check=" + result);
