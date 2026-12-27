@@ -6,6 +6,7 @@ import static org.junit.Assert.fail;
 import android.content.pm.ActivityInfo;
 import android.os.SystemClock;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.Window;
 import android.webkit.WebView;
@@ -14,8 +15,10 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import org.junit.Test;
@@ -79,35 +82,69 @@ public class SystemBarsTest {
         fail("hidden=" + hidden + ", landscape=" + landscape + ", last layout check=" + result);
     }
 
-    private static void tap(ActivityScenario<MainActivity> scenario, String label) throws Exception {
+    private static void tap(ActivityScenario<MainActivity> scenario, String zh, String en) throws Exception {
         String script = """
             (() => {
+              const label = document.documentElement.lang === 'en' ? '%s' : '%s'
               const buttons = [...document.querySelectorAll('button')]
-              const b = buttons.find(b => b.getAttribute('aria-label') === '%s' || b.innerText === '%s')
+              const b = buttons.find(b => b.getAttribute('aria-label') === label || b.innerText.trim() === label)
               if (!b) return false
               b.click()
               return true
             })()
-            """.formatted(label, label);
+            """.formatted(en, zh);
         for (int i = 0; i < 30; i++) {
             if ("true".equals(evaluate(scenario, script))) return;
             SystemClock.sleep(150);
         }
-        assertEquals("Button " + label, "true", evaluate(scenario, script));
+        assertEquals("Button " + en, "true", evaluate(scenario, script));
+    }
+
+    private static void waitForPanel(ActivityScenario<MainActivity> scene, String panel) throws Exception {
+        String script = panel == null
+            ? "!!document.querySelector('.app') && !document.querySelector('dialog') && !document.body.style.overflow"
+            : "!!document.querySelector('dialog." + panel + "-popup[open]')";
+        for (int i = 0; i < 60; i++) {
+            if ("true".equals(evaluate(scene, script))) {
+                assertEquals(Lifecycle.State.RESUMED, scene.getState());
+                return;
+            }
+            SystemClock.sleep(150);
+        }
+        fail("Expected " + (panel == null ? "weather page" : panel) + ", got " +
+            evaluate(scene, "document.querySelector('dialog[open]')?.className"));
+    }
+
+    private static void back(ActivityScenario<MainActivity> scene, String from, String to) throws Exception {
+        waitForPanel(scene, from);
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+        waitForPanel(scene, to);
     }
 
     @Test
-    public void weatherCoversSystemBarsAndFullscreenRestores() throws Exception {
+    public void fullscreenRotationAndSystemBackKeepWeatherInForeground() throws Exception {
         try (ActivityScenario<MainActivity> scene = ActivityScenario.launch(MainActivity.class)) {
             scene.onActivity(a -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
             waitForLayout(scene, false, false);
-            tap(scene, "设置");
-            tap(scene, "全屏隐藏");
+            tap(scene, "设置", "Settings");
+            tap(scene, "全屏隐藏", "Fullscreen");
             waitForLayout(scene, true, false);
             scene.onActivity(a -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
             waitForLayout(scene, true, true);
-            tap(scene, "透明显示");
+            tap(scene, "透明显示", "Transparent");
             waitForLayout(scene, false, true);
+            tap(scene, "数据来源与说明", "Data and sources");
+            back(scene, "about", "settings");
+            back(scene, "settings", null);
+
+            scene.onActivity(a -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+            waitForLayout(scene, false, false);
+            tap(scene, "收藏地点", "Favorites");
+            back(scene, "favorites", null);
+            tap(scene, "切换星球", "Switch planet");
+            tap(scene, "火星", "Mars");
+            back(scene, "map", "planets");
+            back(scene, "planets", null);
         }
     }
 }
