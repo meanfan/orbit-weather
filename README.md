@@ -4,7 +4,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/meanfan/orbit-weather?label=Release)](https://github.com/meanfan/orbit-weather/releases/latest)
 [![Build](https://github.com/meanfan/orbit-weather/actions/workflows/packages.yml/badge.svg)](https://github.com/meanfan/orbit-weather/actions/workflows/packages.yml)
-[![License](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
+[![Code license MIT-NC](https://img.shields.io/badge/code-MIT--NC-blue)](LICENSE)
 
 Check the weather at home, then watch the Sun set over Valles Marineris on Mars. Orbit Weather lets you explore all eight planets and the Moon on a 3D globe. Earth forecasts come from Open-Meteo. The other eight worlds use educational climate models.
 
@@ -78,7 +78,9 @@ Browser checks use Chromium. Set `CHROME_PATH` or `APP_URL` to override the defa
 
 ## Credits and license
 
-The application code is available under the [MIT License](LICENSE). Third-party materials retain their own terms.
+The application code uses the [MIT Non-Commercial License (MIT-NC)](LICENSE), a custom license based on MIT. You may use, modify and redistribute the code for non-commercial purposes if you preserve the copyright and permission notices. **Commercial use requires separate prior authorization from the copyright holder.**
+
+Releases [v1.0.0](https://github.com/meanfan/orbit-weather/blob/v1.0.0/LICENSE) and [v1.1.0](https://github.com/meanfan/orbit-weather/blob/v1.1.0/LICENSE) retain their original MIT terms. Third-party materials retain their own licenses.
 
 - Planet textures from [Solar System Scope](https://www.solarsystemscope.com/textures/) via [astrabros](https://github.com/astrabros/solarsystem-textures) and [GemB1123](https://github.com/GemB1123/gemb-planet-textures), adapted for projection, lighting and cloud compositing. Textures and Open-Meteo weather data are used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - [Natural Earth](https://www.naturalearthdata.com/) provides public-domain geographic data. [NASA](https://nssdc.gsfc.nasa.gov/planetary/factsheet/), [Mars24](https://www.giss.nasa.gov/tools/mars24/help/algorithm.html) and [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) provide planetary references and validation samples.

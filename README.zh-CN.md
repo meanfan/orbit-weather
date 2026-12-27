@@ -4,7 +4,7 @@
 
 [![最新版本](https://img.shields.io/github/v/release/meanfan/orbit-weather?label=Release)](https://github.com/meanfan/orbit-weather/releases/latest)
 [![构建](https://github.com/meanfan/orbit-weather/actions/workflows/packages.yml/badge.svg)](https://github.com/meanfan/orbit-weather/actions/workflows/packages.yml)
-[![许可](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
+[![代码许可 MIT-NC](https://img.shields.io/badge/code-MIT--NC-blue)](LICENSE)
 
 查完家门口的天气，再去火星水手峡谷看一场日落。星际天气支持在三维球面上探索太阳系八大行星和月球。地球预报来自 Open-Meteo，其余八个天体采用科普模型估算。
 
@@ -78,7 +78,9 @@ npm run dev
 
 ## 资源与许可
 
-应用代码采用 [MIT 许可](LICENSE)，第三方资源遵循各自的使用条款。
+应用代码采用 [MIT 非商业许可（MIT-NC）](LICENSE)，这是基于 MIT 的自定义许可。保留版权声明和许可声明后，可出于非商业目的使用、修改和再分发代码。**商业使用须事先另获版权所有者授权。**
+
+已发布的 [v1.0.0](https://github.com/meanfan/orbit-weather/blob/v1.0.0/LICENSE) 和 [v1.1.0](https://github.com/meanfan/orbit-weather/blob/v1.1.0/LICENSE) 仍适用原 MIT 许可。第三方资源遵循各自的许可条款。
 
 - 星球贴图来自 [Solar System Scope](https://www.solarsystemscope.com/textures/)，经 [astrabros](https://github.com/astrabros/solarsystem-textures) 与 [GemB1123](https://github.com/GemB1123/gemb-planet-textures) 获取，已针对球面投影、光照和云层合成调整。贴图与 Open-Meteo 天气数据按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。
 - [Natural Earth](https://www.naturalearthdata.com/) 提供公有领域地理数据。[NASA](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)、[Mars24](https://www.giss.nasa.gov/tools/mars24/help/algorithm.html) 和 [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) 提供天体参数、算法参考与核验样本。
