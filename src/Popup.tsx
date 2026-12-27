@@ -27,6 +27,7 @@ type Props = {
   setModal: (m: Modal) => void
   place: Place
   choose: (p: Place) => void
+  bars?: { hidden: boolean; setHidden: (hidden: boolean) => void }
   motion: boolean
   setMotion: (m: boolean) => void
   units: Units
@@ -488,7 +489,7 @@ function Favorites({ place, choose, favorites, setFavorites }: Props) {
     </>
   )
 }
-function SettingsPage({ units, setUnits, setModal, motion, setMotion }: Props) {
+function SettingsPage({ bars, units, setUnits, setModal, motion, setMotion }: Props) {
   return (
     <>
       {(['temp', 'speed'] as const).map((field) => (
@@ -518,6 +519,20 @@ function SettingsPage({ units, setUnits, setModal, motion, setMotion }: Props) {
           </button>
         </div>
       </div>
+      {bars && (
+        <div className="pref">
+          系统栏
+          <div className="tabs">
+            <button aria-pressed={!bars.hidden} onClick={() => bars.setHidden(false)}>
+              透明显示
+            </button>
+            <button aria-pressed={bars.hidden} onClick={() => bars.setHidden(true)}>
+              全屏隐藏
+            </button>
+          </div>
+        </div>
+      )}
+      {bars?.hidden && <p className="helper">从屏幕边缘向内滑动，可临时显示状态栏和导航栏。</p>}
       <button className="pref" onClick={() => setModal({ type: 'about' })}>
         <Info size={17} />
         数据来源与说明

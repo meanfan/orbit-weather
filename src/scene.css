@@ -1,9 +1,8 @@
 .weather-world {
-  position: absolute;
-  bottom: 0;
-  height: 100%;
-  width: 100vw;
-  left: calc(50% - 50vw);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #090f20;
   pointer-events: none;
   z-index: -2;
   --px: 0px;
@@ -14,9 +13,9 @@
   inset: 0;
 }
 .weather-world .high-sky {
-  inset: -140px -24px -340px;
+  inset: -22px;
   background: url(/sky.webp) center top/cover no-repeat;
-  mask-image: linear-gradient(black 55%, transparent 99%);
+  mask-image: linear-gradient(black 58%, #0009);
   transform: translate(calc(var(--px) * -0.55), calc(var(--py) * -0.55));
   transition: transform 1.25s ease-out;
 }
@@ -27,12 +26,12 @@
   background: linear-gradient(90deg, #070a15a3 0%, #06091a80 30%, #0e132312 62%, #090e1d22);
 }
 .airlight {
-  inset: -110px 0 -240px;
+  inset: 0;
   background:
     radial-gradient(ellipse 52% 42% at 61% 63%, var(--tint), transparent 83%),
     radial-gradient(ellipse 66% 45% at 94% 24%, #2749918f, transparent 84%),
     linear-gradient(0deg, transparent 5%, #3c376980 34%, transparent 91%);
-  mask-image: linear-gradient(black 62%, transparent 96%);
+  mask-image: linear-gradient(black 74%, #000b);
   opacity: 0.33;
   transition: opacity 0.7s;
 }
@@ -50,7 +49,7 @@
   opacity: 1;
 }
 .weather-world .vapour {
-  inset: -120px -7% -170px;
+  inset: -10% -9%;
 }
 .vapour div {
   position: absolute;
@@ -86,10 +85,10 @@
   animation: lightning 11s linear infinite;
 }
 .weather-world .ground {
-  inset: auto -26px -51%;
-  height: 111%;
+  inset: auto -26px -9%;
+  height: 58%;
   background: url(/maps/horizon.webp) center top/100% 100% no-repeat;
-  mask-image: linear-gradient(black 48%, transparent 91%);
+  mask-image: linear-gradient(black 44%, #0009 92%);
   transform: translate(var(--px), var(--py));
   transition:
     transform 0.7s ease-out,
@@ -104,8 +103,8 @@
 }
 .weather-world canvas {
   width: 100%;
-  height: calc(100% + 150px);
-  top: -90px;
+  height: 100%;
+  z-index: 1;
 }
 .mars .high-sky:after {
   content: '';
@@ -116,7 +115,7 @@
 .weather-world::after {
   content: '';
   position: absolute;
-  inset: -90px 0 -175px;
+  inset: 0;
   background: radial-gradient(ellipse 44% 67% at 17% 46%, #070c19ac, #090e2059 52%, transparent 84%);
 }
 @keyframes lightning {
@@ -153,28 +152,19 @@
   }
 }
 @media (max-width: 700px) {
-  .weather-world {
-    top: 0;
-    height: calc(min(63vw, 300px) + 62px);
-    bottom: auto;
-  }
   .weather-world .high-sky {
     background-position: 65% top;
-    inset: -90px -18px -275px;
-  }
-  .airlight {
-    inset: -90px 0 -140px;
   }
   .weather-world .ground {
-    inset: auto -7% -44%;
-    height: 95%;
-    background-size: 100% 85%;
+    inset: 26% -14% auto;
+    height: min(63%, 107vw);
+    mask-image: linear-gradient(black 44%, transparent 95%);
   }
   .weather-world::after {
-    background: linear-gradient(transparent 46%, #080d1a2b 55%, #080d1bde 77%, transparent 99%);
+    background: linear-gradient(#0409174d, transparent 24%, #060e1a85 54%, #050c1899);
   }
   .weather-world .vapour {
-    inset: -100px -40% -60px;
+    inset: -12% -36%;
   }
 }
 .app.still *,
@@ -296,14 +286,6 @@
   }
 }
 @media (min-width: 701px) {
-  .weather-world .ground {
-    height: 78%;
-    bottom: -41%;
-    mask-image: linear-gradient(#000 24%, #000c 42%, transparent 74%);
-  }
-  .mars .airlight {
-    inset: -90px 0 -115px;
-  }
   .weather-world .ground:after {
     content: '';
     position: absolute;
@@ -320,12 +302,12 @@
 
 .weather-world .cloud-bank {
   will-change: transform;
-  inset: auto -8% -16%;
-  height: 109%;
+  inset: auto -8% -4%;
+  height: 112%;
   background: url(/maps/cumulus.webp) center bottom/100% 100% no-repeat;
   animation: cloud-shift var(--flow) infinite ease-in-out alternate;
   opacity: calc(var(--bank) * 0.74);
-  mask-image: linear-gradient(transparent 6%, #000b 42%, black 64%, transparent 98%);
+  mask-image: linear-gradient(transparent 2%, #000d 30%, black 78%, #0006);
   transition: opacity 0.8s;
 }
 .storm .cloud-bank,
@@ -378,30 +360,30 @@
 }
 @media (max-width: 700px) {
   .weather-world .cloud-bank {
-    inset: auto -16% -15%;
-    height: 91%;
+    inset: auto -24% -7%;
+    height: 112%;
+    background-size: 120% 78%;
+    background-position: 70% 54%;
+    mask-image: linear-gradient(transparent 12%, #000d 35%, black 68%, transparent 89%);
   }
   .mars .airlight {
-    inset: -90px -95px -95px;
+    inset: -12% -95px 23%;
   }
   .weather-world .vapour div:first-child {
     top: 15%;
   }
-  .weather-world .ground {
-    mask-image: linear-gradient(#000 16%, transparent 69%);
-  }
 }
 
 /* The camera never drives this exposure. Twilight is tied to the selected site. */
-.hero > .mars.night-side .airlight {
+.weather-world.mars.night-side .airlight {
   background:
     radial-gradient(ellipse 67% 30% at 62% 70%, #fb976b7a, #9b435759 46%, transparent 80%),
     radial-gradient(ellipse at 70% 38%, #33317675, transparent 62%);
 }
-.hero > .mars.night-side .vapour div:first-child {
+.weather-world.mars.night-side .vapour div:first-child {
   background: radial-gradient(ellipse at 61% 71%, #e9946c 0%, #95587b 35%, transparent 65%);
 }
-.hero > .weather-world.twilight:not(.mercury, .moon) .airlight {
+.weather-world.twilight:not(.mercury, .moon) .airlight {
   background:
     radial-gradient(ellipse 63% 23% at 62% 67%, #ffc486e6 0%, #e478526b 36%, transparent 81%),
     linear-gradient(160deg, transparent, #43376280, transparent);
@@ -416,4 +398,79 @@
 }
 .small .atmosphere:after {
   display: none;
+}
+
+/* Diffuse light extends across the whole sky behind the moving particles. */
+.weather-world:is(.rain, .storm, .snow, .fog) {
+  background: linear-gradient(147deg, #0c1932, #324463 58%, #101e38);
+}
+.weather-world.storm {
+  background: linear-gradient(158deg, #0c1329, #453e62 58%, #171f39);
+}
+.weather-world.snow {
+  background: linear-gradient(158deg, #102143, #456080 58%, #1a3456);
+}
+.weather-world.night-side:is(.rain, .storm, .snow, .fog) {
+  background: #0c1327;
+}
+.weather-world.blowing-sand {
+  background: linear-gradient(152deg, #301f30, #a55b33 55%, #552f2c);
+}
+.blowing-sand .high-sky {
+  opacity: 0.28;
+}
+.blowing-sand .airlight {
+  opacity: 1;
+  background: radial-gradient(ellipse at 70% 38%, #ffc77cb3, #df743958, transparent 82%);
+}
+.blowing-sand .cloud-bank {
+  opacity: 0.32;
+  filter: sepia(1);
+}
+.weather-world .sand-plumes {
+  inset: -10% -8%;
+  overflow: hidden;
+  --gust: 6s;
+}
+.suspended-sand .sand-plumes {
+  --gust: 17s;
+  opacity: 0.52;
+}
+.sand-plumes i {
+  position: absolute;
+  top: 0;
+  height: 78%;
+  width: 200%;
+  mask: url(/maps/vapour.webp) center / 50% 100% repeat-x;
+  background: linear-gradient(transparent, #ffb052cc 62%, transparent);
+  animation: sand-flow var(--gust) linear infinite;
+}
+.sand-plumes i:nth-child(2) {
+  top: 26%;
+  height: 102%;
+  background: linear-gradient(transparent, #bc4723 60%, #dd8546);
+  animation-duration: calc(var(--gust) * 1.45);
+  animation-delay: -3s;
+}
+.sand-plumes i:nth-child(3) {
+  top: 57%;
+  height: 50%;
+  background: linear-gradient(transparent, #ffc787e3 57%, transparent);
+  animation-duration: calc(var(--gust) * 0.63);
+  animation-delay: -1s;
+}
+@keyframes sand-flow {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  50% {
+    transform: translate3d(-25%, -9%, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+.weather-world.paused *,
+.weather-world.paused *::after {
+  animation-play-state: paused;
 }

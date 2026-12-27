@@ -101,7 +101,7 @@ export function Symbol({ sky, size = 34 }: { sky: Sky; size?: number }) {
           ))}
         </g>
       )}
-      {sky === 'wind' && (
+      {(sky === 'wind' || sky === 'sandstorm') && (
         <path
           d="M7 16h19a5 5 0 1 0-5-5M3 24h36a5 5 0 1 0-5-5M7 32h20a5 5 0 1 1-5 5"
           stroke={url('h')}

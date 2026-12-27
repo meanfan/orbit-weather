@@ -1,159 +1,15 @@
-/* One continuous weather scene behind the forecast. The cards let the clouds,
-   stars and moving precipitation show through, even below the first screen. */
+/* Clear panels over the single, viewport-sized weather layer. */
 .forecast {
-  position: relative;
-  isolation: isolate;
-  --wash: #547bc8;
-  --edge: #d2e7ff35;
+  --edge: #e1ecff38;
   --muted: #cbd6e6;
 }
-.forecast[data-phase='night'] {
-  --wash: #5165ac;
-}
-.forecast[data-sky='sun'] {
-  --wash: #598ec7;
-}
-.forecast[data-sky='fog'],
-.forecast[data-sky='cloud'] {
-  --wash: #8198ad;
-}
-.forecast[data-sky='rain'] {
-  --wash: #508ccc;
-}
-.forecast[data-sky='snow'] {
-  --wash: #a1cce9;
-}
-.forecast[data-sky='storm'] {
-  --wash: #796ba9;
-}
-.forecast[data-body='mars'] {
-  --wash: #ba6445;
-  --edge: #ffd4bb35;
-}
-.forecast[data-body='venus'],
-.forecast[data-body='saturn'],
-.forecast[data-body='jupiter'] {
-  --wash: #ad8054;
-}
-.forecast[data-body='mercury'],
-.forecast[data-body='moon'] {
-  --wash: #71809a;
-}
-
-.forecast .forecast-world {
-  top: -55px;
-  width: 100vw;
-  height: calc(100% + 135px);
-  bottom: auto;
-  overflow: hidden;
-  mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
-}
-.forecast-world .high-sky {
-  inset: 0;
-  background-position: 72% bottom;
-  transform: scaleX(-1);
-  opacity: 0.72;
-  mask-image: none;
-}
-.forecast-world .airlight {
-  inset: 0;
-  background:
-    radial-gradient(ellipse 84% 54% at 20% 46%, var(--wash), transparent 90%),
-    radial-gradient(ellipse 44% 52% at 80% 75%, var(--tint), transparent 95%);
-  opacity: 0.56;
-  mask-image: none;
-}
-.forecast-world .vapour {
-  inset: -8% -12% -3%;
-}
-.forecast-world .vapour div:first-child {
-  inset: 0 -10%;
-  background: linear-gradient(145deg, var(--tint), #fff3db 50%, var(--tint));
-}
-.forecast-world .vapour div + div {
-  background: var(--tint);
-  opacity: calc(var(--mist) * 0.86);
-}
-.forecast-world .cloud-bank {
-  height: 95%;
-  bottom: 15%;
-  opacity: var(--bank);
-}
-.forecast-world .ground {
-  height: 69%;
-  bottom: -15%;
-  mask-image: linear-gradient(#000 47%, transparent 88%);
-}
-.forecast-world::after {
-  background: linear-gradient(#0a11217d, #070c1699);
-}
-.forecast-world canvas {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
 .forecast .card {
   overflow: hidden;
-  background: linear-gradient(120deg, #0b1323a8, #10152787);
+  background: #09122466;
   box-shadow:
     inset 0 1px 0 #ffffff0d,
-    0 10px 25px #03060d33;
-  text-shadow: 0 1px 5px #060915aa;
-}
-.forecast .card:before,
-.forecast .card:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: -2;
-}
-.forecast .card:before {
-  background:
-    radial-gradient(ellipse 90% 96% at 84% 116%, var(--wash), transparent 94%),
-    linear-gradient(118deg, #26314a9e, transparent 56%);
-  opacity: 0.71;
-}
-.forecast .card:after {
-  background: url(/maps/cumulus.webp) 72% 90%/120% 100% no-repeat;
-  opacity: 0.21;
-  mask-image: linear-gradient(90deg, transparent, black 85%);
-}
-.forecast[data-phase='night'] .card:after {
-  background: url(/sky.webp) 70% 57%/990px auto;
-  opacity: 0.62;
-  mix-blend-mode: screen;
-}
-.forecast:is([data-sky='storm'], [data-sky='rain'], [data-sky='cloud'], [data-sky='fog'], [data-sky='snow'])
-  .card:after {
-  background: url(/maps/cumulus.webp) 55% 46%/130% 140% no-repeat;
-  opacity: 0.28;
-}
-.forecast:is([data-body='mars'], [data-body='moon'], [data-body='mercury']) .card:after {
-  background: url(/maps/horizon.webp) center 34%/100% 90% no-repeat;
-  opacity: 0.55;
-  mask-image: linear-gradient(transparent 25%, black 88%);
-  mix-blend-mode: normal;
-  transform: translateY(40%);
-}
-.forecast[data-body='mars'] .card:before {
-  background:
-    radial-gradient(ellipse 78% 81% at 74% 106%, #ff9c5e 3%, #bb5c4063 54%, transparent 90%),
-    linear-gradient(135deg, #38355652, transparent 80%);
-}
-.forecast:is([data-body='mars'], [data-body='moon'], [data-body='mercury']) .metric:nth-child(even):after {
-  transform: scaleX(-1) translateY(39%);
-}
-.forecast .metric:nth-child(3):after {
-  background-position: 16% 50%;
-  background-size: 166% 109%;
-}
-.forecast .metric:nth-child(4):after {
-  background-size: 150% 95%;
-}
-.forecast .metric:before {
-  opacity: 0.65;
+    0 9px 24px #03060d2b;
+  text-shadow: 0 1px 5px #060915cc;
 }
 .forecast .metric .small {
   z-index: -1;
@@ -162,7 +18,8 @@
 .forecast .dmin,
 .forecast .day-detail,
 .forecast .hour > span,
-.forecast h2 > svg {
+.forecast h2 > svg,
+footer {
   color: #d8e2f0;
 }
 .forecast .hour[aria-pressed='true'] > span {
@@ -171,153 +28,14 @@
 .forecast .range {
   background: #11172aac;
 }
-.forecast .hourly:before {
-  opacity: 0.62;
-}
 .forecast .scroller {
   border-radius: 12px;
 }
 .forecast .hour[aria-pressed='true']:before {
   background-color: #040c1e80;
 }
-.forecast .day,
-.forecast .hour {
-  --light: transparent;
-  position: relative;
-  isolation: isolate;
-}
-.forecast [data-weather='sun'] {
-  --light: #ffc15d;
-}
-.forecast [data-weather='partly'] {
-  --light: #ffdeb0;
-}
-.forecast [data-weather='night'],
-.forecast [data-weather='few'] {
-  --light: #7588d9;
-}
-.forecast [data-weather='haze'] {
-  --light: #ae89be;
-}
-.forecast [data-weather='fog'],
-.forecast [data-weather='cloud'] {
-  --light: #bcc7d9;
-}
-.forecast [data-weather='rain'] {
-  --light: #74bbff;
-}
-.forecast [data-weather='snow'] {
-  --light: #d1f6ff;
-}
-.forecast [data-weather='storm'] {
-  --light: #aaa1ff;
-}
-.forecast [data-weather='dust'] {
-  --light: #fb9255;
-}
-.forecast [data-weather='wind'] {
-  --light: var(--accent);
-}
-.forecast .hour:after,
-.forecast .day:before,
-.forecast .day:after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-  z-index: -2;
-  inset: 0;
-  opacity: 0.22;
-}
-.forecast .hour:after {
-  background: radial-gradient(ellipse 65% 45% at 50% 49%, var(--light), transparent 76%);
-}
-.forecast .day:before {
-  background: radial-gradient(ellipse 60% 120% at 26% 80%, var(--light), transparent 69%);
-  opacity: 0.19;
-  mask-image: linear-gradient(90deg, transparent, black 21%);
-}
-.forecast .day:after {
-  mask-image: linear-gradient(90deg, transparent, #000 25%, transparent 94%);
-  background: url(/maps/cumulus.webp) center 72%/120% 230% no-repeat;
-  opacity: 0.16;
-}
-.forecast .day:nth-child(2n):after {
-  background-position: 30% 60%;
-  background-size: 140% 164%;
-}
-.forecast .day:nth-child(3n):after {
-  background-position: 100% 85%;
-  background-size: 150% 314%;
-}
-.forecast .day:is([data-weather='night'], [data-weather='few']):after {
-  background: url(/sky.webp) center center/800px auto;
-  opacity: 0.54;
-  mix-blend-mode: screen;
-}
-.forecast
-  .day:is([data-weather='dust'], [data-weather='haze'], [data-weather='wind'], [data-weather='fog']):after {
-  mask-image: url(/maps/vapour.webp);
-  mask-size: 120% 440%;
-  mask-position: center 40%;
-  background: linear-gradient(90deg, transparent, var(--light), transparent);
-  opacity: 0.4;
-}
-.forecast .day[data-weather='sun']:after {
-  background: radial-gradient(ellipse 27% 125% at 25% 100%, #f6be75, transparent 90%);
-}
-.forecast .day:is([data-weather='rain'], [data-weather='storm']):after {
-  background:
-    repeating-linear-gradient(111deg, transparent 0 12px, #b2dfff 13px, transparent 14px 27px),
-    url(/maps/cumulus.webp) center 72%/120% 230%;
-  opacity: 0.23;
-}
-.forecast .day[data-weather='snow']:after {
-  background:
-    radial-gradient(1.4px 1.4px at 7px 9px, #fff, transparent) 0 0/25px 30px,
-    radial-gradient(1px 1px at 17px 4px, #fff, transparent) 0 0/15px 19px;
-  opacity: 0.4;
-}
-@media (max-width: 700px) {
-  .forecast .forecast-world {
-    height: calc(100% + 102px);
-  }
-  .forecast-world .cloud-bank {
-    height: 70%;
-    bottom: 14%;
-  }
-  .forecast-world .ground {
-    height: 48%;
-    bottom: -3%;
-  }
-}
-
-.forecast[data-phase='night'][data-body='mars'] {
-  --wash: #815875;
-}
-.forecast[data-phase='night'] .forecast-world.mars .airlight {
-  opacity: 0.32;
-}
-.forecast[data-phase='night'] .forecast-world.mars .vapour div:first-child {
-  background: linear-gradient(140deg, #7665cf, #e2b3ae 55%, #ffa87a);
-}
-.forecast[data-phase='night'] .forecast-world.mars .vapour div + div {
-  background: var(--tint);
-  opacity: 0.4;
-}
-.forecast[data-phase='night'][data-body='mars'] .card:before {
-  opacity: 0.45;
-}
-.forecast .week .day:nth-child(2n):after {
-  mask-position: 50% 77%;
-}
-.forecast .week .day:nth-child(3n):after {
-  mask-position: 50% 17%;
-}
-.forecast .week .day:nth-child(4n):after {
-  mask-position: 50% 90%;
-}
-.forecast .hour[data-phase='night']:not([aria-pressed='true']):before {
-  background: linear-gradient(transparent 16%, #12163653, transparent);
+.forecast .day + .day {
+  border-color: #eef5ff20;
 }
 .forecast .metric .dial {
   filter: drop-shadow(0 2px 5px #08090c77);
@@ -327,8 +45,4 @@
 }
 .forecast .metric .dial path[stroke='#47536b'] {
   stroke: #76839b;
-}
-.forecast[data-body='mercury'] .card:after,
-.forecast[data-body='moon'] .card:after {
-  filter: grayscale(1);
 }

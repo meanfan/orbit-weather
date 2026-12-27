@@ -1497,13 +1497,33 @@ footer button {
   }
 }
 
-/* Keep controls clear of notches and the home indicator in standalone windows. */
+/* Android sends CSS pixels even on older WebViews. Browsers and iOS expose env(). */
+:root {
+  --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --safe-left: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
+  --safe-right: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  scroll-padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
 .app {
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  padding-left: env(safe-area-inset-left, 0px);
-  padding-right: env(safe-area-inset-right, 0px);
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+/* Keep icons legible on top of passing cards, without a solid strip. */
+.app::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background:
+    linear-gradient(#040914a6, transparent) top / 100% calc(var(--safe-top) * 1.6) no-repeat,
+    linear-gradient(transparent, #040914a6) bottom / 100% calc(var(--safe-bottom) * 1.6) no-repeat;
+}
+.popup:modal {
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  margin: auto;
+  max-width: calc(100vw - var(--safe-left) - var(--safe-right) - 18px);
 }
 .popup .pop-frame {
-  max-height: min(94dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px));
+  max-height: min(94dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px));
 }

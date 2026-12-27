@@ -9,7 +9,6 @@ type Weather = {
   wind: number
   animate: boolean
   twilight: boolean
-  forecast?: boolean
 }
 const density: Record<Sky, number> = {
   sun: 0.27,
@@ -18,6 +17,7 @@ const density: Record<Sky, number> = {
   few: 0.43,
   cloud: 0.78,
   dust: 0.72,
+  sandstorm: 0.96,
   haze: 0.62,
   wind: 0.72,
   fog: 0.84,
@@ -26,14 +26,16 @@ const density: Record<Sky, number> = {
   snow: 0.69,
 }
 
-export function Atmosphere({ body, sky, day, wind, animate, twilight, forecast = false }: Weather) {
+export function Atmosphere({ body, sky, day, wind, animate, twilight }: Weather) {
   const layer = useRef<HTMLDivElement>(null)
   const particles = useRef<HTMLCanvasElement>(null)
   const planet = planets[body]
   const sand = body === 'mars'
   const rain = (sky === 'rain' || sky === 'storm') && body === 'earth'
   const snow = sky === 'snow'
-  const drift = sky === 'wind' || sky === 'dust' || sky === 'haze'
+  const storm = sky === 'sandstorm' || (sand && sky === 'wind')
+  const dust = storm || sky === 'dust' || sky === 'haze'
+  const drift = sky === 'wind' || dust
   const mist = planet.bare ? 0 : density[sky]
   const bank =
     body === 'earth'
@@ -43,7 +45,15 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, forecast =
       : planet.gas || body === 'venus'
         ? mist * 0.61
         : 0
-  const tint = sand ? (day ? '#ff8443' : '#ea6739') : sky === 'storm' ? '#a3a9ff' : planet.color
+  const tint = storm
+    ? '#ffab5e'
+    : sand
+      ? day
+        ? '#ff8443'
+        : '#ea6739'
+      : sky === 'storm'
+        ? '#a3a9ff'
+        : planet.color
   useEffect(() => {
     const root = layer.current!
     const canvas = particles.current!
@@ -56,58 +66,73 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, forecast =
       elapsed = 0,
       last = 0,
       visible = true
-    const count = Math.ceil((rain ? 380 : snow ? 185 : drift ? 140 : 48) * (forecast ? 0.68 : 1))
-    const specks = Array.from({ length: count }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      scale: 0.23 + 0.77 * Math.random() ** 2,
-      phase: Math.random() * 6.28,
-    }))
+    // Depth controls velocity, apparent size and opacity in the same direction.
+    // Keep the simulation in viewport space, independent of document scroll.
+    const base = rain ? (sky === 'storm' ? 290 : 205) : snow ? 195 : storm ? 295 : drift ? 108 : 57
+    const specks: { x: number; y: number; scale: number; phase: number }[] = []
+    function wrap(n: number, size: number) {
+      return ((n % size) + size) % size
+    }
     function draw(t: number) {
-      if (!ctx || !width) return
+      if (!ctx || !width || !height) return
       ctx.clearRect(0, 0, width, height)
-      const slope = Math.min(0.65, wind * 0.04 + 0.08)
-      const speed = Math.min(2.5, 1 + wind * 0.06)
-      ctx.fillStyle = snow ? '#fff' : drift ? tint : '#cee5ff'
-      ctx.strokeStyle = rain ? '#b4d7ff' : tint
+      const slope = Math.min(0.6, wind * 0.035 + 0.055)
+      const speed = Math.min(2.5, 1 + wind * 0.064)
+      const gust = 0.5 + 0.5 * Math.sin(t * 1.7)
+      ctx.fillStyle = snow ? '#f5fbff' : dust ? '#ffcd8d' : '#cee5ff'
+      ctx.strokeStyle = rain ? '#c3e3ff' : dust ? '#ffc381' : tint
+      ctx.lineCap = 'round'
       for (const s of specks) {
-        const a = s.scale,
-          pulse = 0.5 + 0.48 * Math.sin(t * (0.8 + a) + s.phase)
-        const dist = t * a
-        let x = s.x * (width + 40),
-          y = s.y * (height + 40)
+        const a = s.scale
+        const wave = Math.sin(t * (0.8 + a) + s.phase)
+        let x = s.x * (width + 80),
+          y = s.y * (height + 80)
         if (rain) {
-          y += dist * 790
-          x -= dist * 790 * slope
+          const drop = t * (260 + a * 650)
+          y += drop
+          x -= drop * slope + gust * 13
         } else if (snow) {
-          y += dist * 90
-          x += dist * 55 * slope + Math.sin(t * 1.2 + s.phase) * 16
+          y += t * (18 + 74 * a) + Math.sin(t + s.phase) * 4
+          x += t * (12 + 54 * a) * slope + wave * (12 + a * 14) + gust * 6
         } else if (drift) {
-          x += dist * speed * 48
-          y = y * 0.78 + height * 0.22 + Math.sin(t + s.phase) * 13 - dist * 6
+          const path = t * (0.25 + a) * speed * (storm ? 164 : 47)
+          x += path - (storm ? 42 : 11) * Math.cos(t * 1.7)
+          y += wave * (storm ? 29 : 12) - path * 0.09
         }
-        x = (((x % (width + 40)) + width + 40) % (width + 40)) - 20
-        y = (((y % (height + 40)) + height + 40) % (height + 40)) - 20
+        x = wrap(x, width + 80) - 40
+        y = wrap(y, height + 80) - 40
         ctx.globalAlpha =
-          Math.max(0, Math.min(1, (height - y + 6) / 95)) *
           a *
-          (rain ? (forecast ? 0.59 : 0.36) : snow ? 0.82 : drift ? 0.76 : 0.94) *
-          (0.22 + 0.78 * pulse)
+          (rain ? 0.5 : snow ? 0.99 : drift ? 0.7 : 0.94) *
+          (rain ? 0.86 + wave * 0.14 : drift ? 0.67 + 0.33 * wave : 0.6 + 0.37 * wave)
         ctx.beginPath()
-        if (rain || sky === 'wind') {
-          ctx.lineWidth = 0.4 + a * 0.7
+        if (rain) {
+          const length = 5 + a * a * 26
+          ctx.lineWidth = 0.34 + a * 0.95
           ctx.moveTo(x, y)
-          if (rain) ctx.lineTo(x - slope * a * 24, y + a * 24)
-          else ctx.lineTo(x + a * 23, y - a * 3)
+          ctx.lineTo(x - slope * length, y + length)
+          ctx.stroke()
+        } else if ((storm && a > 0.6) || (sky === 'wind' && !dust)) {
+          const length = a * (storm ? 6 + 13 * gust : 25)
+          ctx.lineWidth = a * 1.25
+          ctx.moveTo(x, y)
+          ctx.lineTo(x + length, y - length * (0.09 - wave * 0.05))
           ctx.stroke()
         } else {
-          ctx.arc(x, y, a * (snow ? 2.6 : 1.5), 0, 2 * Math.PI)
+          const radius = snow ? 0.5 + 2.65 * a * a : a * 1.55
+          ctx.arc(x, y, radius, 0, 2 * Math.PI)
           ctx.fill()
+          if (snow && a > 0.7) {
+            ctx.globalAlpha *= 0.22
+            ctx.beginPath()
+            ctx.arc(x, y, radius * 1.8, 0, 2 * Math.PI)
+            ctx.fill()
+          }
         }
       }
     }
     function tick(now: number) {
-      if (now - last >= (rain || snow ? 32 : drift ? 44 : 82)) {
+      if (now - last >= (rain || snow || storm ? 32 : drift ? 44 : 82)) {
         elapsed += Math.min(125, now - start) * 0.001
         start = last = now
         draw(elapsed)
@@ -121,7 +146,17 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, forecast =
     const obs = new ResizeObserver(() => {
       width = canvas.clientWidth
       height = canvas.clientHeight
-      const scale = Math.min(devicePixelRatio, 1.35, 1500 / width)
+      const count = Math.ceil(base * Math.min(3.3, Math.max(0.6, (width * height) / 330000)))
+      while (specks.length < count) {
+        specks.push({
+          x: Math.random(),
+          y: Math.random(),
+          scale: 0.24 + 0.76 * Math.random() ** 1.65,
+          phase: Math.random() * Math.PI * 2,
+        })
+      }
+      specks.length = count
+      const scale = Math.min(devicePixelRatio, 1.5, 1700 / Math.max(width, height, 1))
       canvas.width = Math.round(width * scale)
       canvas.height = Math.round(height * scale)
       ctx.setTransform(scale, 0, 0, scale, 0, 0)
@@ -138,7 +173,7 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, forecast =
       root.style.setProperty('--px', (event.clientX / innerWidth - 0.5) * 28 + 'px')
       root.style.setProperty('--py', (event.clientY / innerHeight - 0.5) * 16 + 'px')
     }
-    if (animate && !forecast) window.addEventListener('pointermove', parallax)
+    if (animate) window.addEventListener('pointermove', parallax)
     document.addEventListener('visibilitychange', sync)
     return () => {
       cancelAnimationFrame(id)
@@ -149,7 +184,7 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, forecast =
       root.style.removeProperty('--px')
       root.style.removeProperty('--py')
     }
-  }, [rain, snow, drift, sky, animate, Math.round(wind), tint, forecast])
+  }, [rain, snow, drift, sky, animate, Math.round(wind), tint, dust, storm])
 
   return (
     <div
@@ -161,7 +196,9 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, forecast =
         ' ' +
         sky +
         (day ? ' sunlit' : ' night-side') +
-        (forecast ? ' forecast-world' : twilight ? ' twilight' : '')
+        (twilight ? ' twilight' : '') +
+        (animate ? '' : ' paused') +
+        (storm ? ' blowing-sand' : dust ? ' suspended-sand' : '')
       }
       style={
         {
@@ -181,8 +218,15 @@ export function Atmosphere({ body, sky, day, wind, animate, twilight, forecast =
         </div>
       )}
       {bank > 0 && <div className="cloud-bank" />}
-      {sky === 'storm' && !forecast && <div className="distant-flash" />}
+      {sky === 'storm' && <div className="distant-flash" />}
       {(sand || planet.bare) && <div className="ground" />}
+      {dust && (
+        <div className="sand-plumes">
+          <i />
+          <i />
+          <i />
+        </div>
+      )}
       <canvas ref={particles} />
     </div>
   )

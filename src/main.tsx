@@ -10,6 +10,7 @@ import { sunlight } from './sun'
 import { project } from './projection'
 import { temp, clock, type Units } from './weather'
 import { useStored, useWeather } from './useWeather'
+import { useSystemBars } from './useSystemBars'
 import { Atmosphere } from './Atmosphere'
 import './style.css'
 import './scene.css'
@@ -21,6 +22,7 @@ function App() {
   const [units, setUnits] = useStored<Units>('units', { temp: '°C', speed: 'm/s' })
   const [modal, setModal] = useState<Modal>(null)
   const [revision, setRevision] = useState(0)
+  const bars = useSystemBars()
   const [motion, setMotion] = useStored('motion', true)
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches)
   useEffect(() => {
@@ -93,6 +95,7 @@ function App() {
   return (
     <SolarTime.Provider value={time}>
       <div className={animate ? 'app' : 'app still'} style={{ '--accent': planet.color } as CSSProperties}>
+        <Atmosphere {...scene} />
         <header className="shell">
           <div className="brand">
             <img src="/mark.svg" width="42" height="42" alt="" />
@@ -128,7 +131,6 @@ function App() {
         </header>
         <main className="shell">
           <section className="hero">
-            <Atmosphere {...scene} />
             <div className="overview">
               <h1>
                 {planet.name}
@@ -209,13 +211,7 @@ function App() {
               />
             </div>
           </section>
-          <div
-            className="forecast"
-            data-body={body}
-            data-sky={hour.sky}
-            data-phase={hour.day ? 'day' : 'night'}
-          >
-            <Atmosphere {...scene} forecast />
+          <div className="forecast">
             <Hourly key={key(place)} {...props} selected={selected} onSelect={selectHour} />
             <div className="lower">
               <Week key={key(place)} {...props} />
@@ -248,6 +244,7 @@ function App() {
               setUnits,
               motion,
               setMotion,
+              bars,
               favorites,
               setFavorites,
               data,

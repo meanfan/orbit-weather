@@ -3,7 +3,19 @@ import { meteo, weatherURL } from './meteo'
 import { clamp, planets, radians as rad, wrap, type Place } from './planets'
 
 export type Sky =
-  'sun' | 'night' | 'dust' | 'haze' | 'cloud' | 'partly' | 'few' | 'storm' | 'rain' | 'snow' | 'wind' | 'fog'
+  | 'sun'
+  | 'night'
+  | 'dust'
+  | 'haze'
+  | 'cloud'
+  | 'partly'
+  | 'few'
+  | 'storm'
+  | 'rain'
+  | 'snow'
+  | 'wind'
+  | 'fog'
+  | 'sandstorm'
 export type Reading = { temp: number; wind: number; sky: Sky; desc: string }
 export type Hour = Reading & {
   label: string
@@ -212,6 +224,9 @@ function conditions(code: number, day: number): { sky: Sky; desc: string } {
   if (code === 0) return { sky: day ? 'sun' : 'night', desc: day ? '晴朗' : '晴夜' }
   if (code <= 2) return { sky: day ? 'partly' : 'few', desc: code === 1 ? '少云' : '多云' }
   if (code === 3) return { sky: 'cloud', desc: '阴天' }
+  // WMO present-weather codes for blowing dust and dust/sand storms, when supplied.
+  if ((code >= 6 && code <= 9) || (code >= 30 && code <= 35) || code === 98)
+    return { sky: 'sandstorm', desc: code < 9 ? '扬沙' : '沙尘暴' }
   if (code <= 48) return { sky: 'fog', desc: '雾' }
   if (code >= 95) return { sky: 'storm', desc: '雷暴' }
   if ((code >= 71 && code < 80) || code === 85 || code === 86) return { sky: 'snow', desc: '降雪' }

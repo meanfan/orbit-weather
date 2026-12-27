@@ -1,5 +1,62 @@
 package com.meanfan.orbitweather;
 
+import android.os.Bundle;
+import android.view.View;
+import android.view.Window;
+import android.webkit.WebView;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
 
-public class MainActivity extends BridgeActivity {}
+public class MainActivity extends BridgeActivity {
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Window window = getWindow();
+        View decor = window.getDecorView();
+        // Transparent bars, including three-button navigation, on both sides of Android 15.
+        WindowCompat.enableEdgeToEdge(window);
+        WindowCompat.getInsetsController(window, decor).setSystemBarsBehavior(
+            WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        );
+        if (bridge == null) return;
+
+        // Capacitor normally pads the entire WebView on Chromium < 140. Keep the
+        // sky edge to edge on every version and inset only the HTML controls.
+        WebView page = bridge.getWebView();
+        ViewCompat.setOnApplyWindowInsetsListener(decor, (view, insets) -> {
+            Insets safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            int keyboard = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            view.setPadding(0, 0, 0, keyboard);
+            float scale = view.getResources().getDisplayMetrics().density;
+            page.evaluateJavascript(
+                "((s)=>{" +
+                inset("top", safe.top, scale) +
+                inset("right", safe.right, scale) +
+                inset("bottom", Math.max(0, safe.bottom - keyboard), scale) +
+                inset("left", safe.left, scale) +
+                "})(document.documentElement.style)", null
+            );
+            // The WebView already ends at the keyboard. Don't shrink its visual viewport twice.
+            return new WindowInsetsCompat.Builder(insets)
+                .setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE)
+                .setVisible(WindowInsetsCompat.Type.ime(), false)
+                .build();
+        });
+        bridge.addWebViewListener(new WebViewListener() {
+            @Override
+            public void onPageCommitVisible(WebView view, String url) {
+                ViewCompat.requestApplyInsets(decor);
+            }
+        });
+        ViewCompat.requestApplyInsets(decor);
+    }
+
+    private static String inset(String edge, int pixels, float density) {
+        return "s.setProperty('--safe-area-inset-" + edge + "','" + (int) Math.ceil(pixels / density) + "px');";
+    }
+}

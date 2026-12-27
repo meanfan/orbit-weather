@@ -28,7 +28,7 @@
 
 先在项目根目录执行 `npm ci`。移动端使用 Capacitor 并内置前端资源。桌面使用 Electron，加载本地应用资源。原生版直连 Open-Meteo，星球贴图随应用安装。
 
-- Android 需要 JDK 21、Android SDK Platform 36、Build Tools 35.0.0 以及 ANDROID_HOME。运行 `npm run sync:android`、`(cd android && ./gradlew :app:assembleRelease)`、`bash scripts/apk.sh`。签名脚本适用于 Linux。
+- Android 需要 JDK 21、Android SDK Platform 36、Build Tools 35.0.0 以及 ANDROID_HOME。运行 `npm run sync:android`、`(cd android && ./gradlew :app:assembleRelease)`、`bash scripts/apk.sh`。签名脚本适用于 Linux。GitHub Actions 的「Android system bars」工作流可手动在 Android 15 模拟器上验证透明显示、全屏隐藏、旋转和安全区。
 - iOS 需要 macOS 和 Xcode 26，执行 `npm run sync:ios` 和 `bash scripts/ipa.sh`。也可以用 Xcode 打开 ios/App/App.xcodeproj 并选择开发团队。
 - 桌面端先执行 `npm ci --prefix desktop`，再在 Windows 上执行 `npm run exe`，或在 macOS 上执行 `npm run dmg`。移动端输出位于 release，桌面端输出位于 desktop/release。
 
@@ -40,7 +40,8 @@
 4. 在首页点选「24 小时预报」中的时刻，查看温度、昼夜光影和天气背景。可横向滑动选择后半天。点击「回到现在」、再点一次所选时刻或按 Esc 即可退出预览。跨过午夜时，最高温和最低温切换为次日的数值。
 5. 点击星球下方的「查看晨昏线」按钮可将镜头转向昼夜分界，再点一次回到选中位置。拖动首页星球后松手会短暂滑行，精确选点窗口会在松手时停住。
 6. 点击日期展开温差等信息。星标按钮用于收藏和切换地点。设置中可切换摄氏、华氏、开尔文与风速单位。动态效果默认遵循系统的减少动态效果偏好，也可以选择「静态」关闭动画。
-7. 在支持安装的浏览器里，使用「安装应用」或「添加到主屏幕」。iPhone 和 iPad 可在 Safari 的分享菜单中找到该选项。
+7. Android 默认使用透明状态栏和导航栏。打开「设置 → 系统栏 → 全屏隐藏」可同时隐藏两栏，从屏幕边缘向内滑动即可临时显示。切到「透明显示」可恢复常驻图标。选择会保存在设备上。
+8. 在支持安装的浏览器里，使用「安装应用」或「添加到主屏幕」。iPhone 和 iPad 可在 Safari 的分享菜单中找到该选项。
 
 ## 本地运行
 
@@ -67,7 +68,7 @@ npm run preview -- --port 4173 --strictPort
 - 地外数据均为教育演示。参数参考 [NASA 行星资料](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)，按纬度、日照和简化的周期变化估算，不代表当地探测器测量值。火星参考 [Mars24 公式](https://www.giss.nasa.gov/tools/mars24/help/algorithm.html) 计算当地平太阳时、火星日与季节，以 24 个火星小时为一天。其余地外天体采用 UTC。水星和月球显示地表温度。巨行星使用 1 bar 参考气压层，风暴位置会漂移。
 - 经纬度采用东经为正的约定。点击经纬度由可见半球投影反算，地名仅作近似参考。首页、选点窗口和缩略图共用 UTC 时刻，默认每 15 秒更新。拖动、缩放和列表滚动不会改变时刻。点选预报时刻会明确进入预览。即使气象接口离线，日照仍按设备时钟计算。
 - [Astronomy Engine](https://github.com/cosinekitty/astronomy) 根据天体轨道和 IAU 自转参数计算太阳直射点。地球使用太阳视位置和格林尼治视恒星时。日夜判定按太阳中心相对球面地平线的高度计算，不计折射、地形和日食。模拟保留暗面细节以便选点。测试中包含 [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) 的独立参考坐标。
-- 地球的云层、云影、海面反光和夜间灯光分层绘制。云纹随预报时刻平移，云图和夜灯贴图都不是实时观测。地表纹理的明暗梯度用于近似局部起伏。逐时和指标卡片以当前或预览时刻的天气为背景，逐时、七日列表的各列或各行按对应预报描绘天气。风速影响粒子和云雾运动。星球相对尺寸、星空、云海和远山属于视觉效果，远山不对应选中位置的实际地形。
+- 地球的云层、云影、海面反光和夜间灯光分层绘制。云纹随预报时刻平移，云图和夜灯贴图都不是实时观测。地表纹理的明暗梯度用于近似局部起伏。整页共用一层随当前或预览天气变化的动画背景。雨雪、云雾、雷暴、风沙等特效覆盖整个视口，滚动预报列表和展开日期不会改变天气。风速影响雨滴倾斜和沙尘运动，火星强风时会出现扬沙。地球沙尘效果依赖数据源提供相应天气码，Open-Meteo 的常规天气码通常不包含沙尘暴。星球相对尺寸、星空、云海和远山属于视觉效果，远山不对应选中位置的实际地形。
 
 ## 资源来源
 
