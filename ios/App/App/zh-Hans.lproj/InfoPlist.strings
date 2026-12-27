@@ -1,4 +1,4 @@
 "CFBundleDisplayName" = "星际天气";
-"NSLocationWhenInUseUsageDescription" = "点击定位按钮时获取一次设备位置，用于查询当地天气或换算其他星球上的对应位置。";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "点击定位按钮时获取一次设备位置，用于查询当地天气或换算其他星球上的对应位置。";
-"NSLocationUsageDescription" = "点击定位按钮时获取一次设备位置，用于查询当地天气或换算其他星球上的对应位置。";
+"NSLocationWhenInUseUsageDescription" = "点击定位按钮时获取一次设备位置，用于显示天气预报。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "点击定位按钮时获取一次设备位置，用于显示天气预报。";
+"NSLocationUsageDescription" = "点击定位按钮时获取一次设备位置，用于显示天气预报。";

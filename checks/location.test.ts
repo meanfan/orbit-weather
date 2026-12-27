@@ -34,7 +34,8 @@ test('all eight other worlds preserve latitude and local solar time, including r
       assert.equal(mapped.body, body)
       assert.equal(mapped.lat, fix.lat)
       assert.ok(Math.abs(mapped.lon) <= 180)
-      assert.equal(placeLabel(mapped, true), 'Mapped point')
+      assert.equal(placeLabel(mapped, false), '我的位置')
+      assert.equal(placeLabel(mapped, true), 'My location')
       const earthAngle = fix.lon - sunlight('earth', fix.at).lon
       const sign = body === 'venus' || body === 'uranus' ? -1 : 1
       const angle = sign * (mapped.lon - sunlight(body, fix.at).lon)
@@ -42,6 +43,12 @@ test('all eight other worlds preserve latitude and local solar time, including r
       assert.deepEqual(mapLocation(body, fix), mapped)
     }
   }
+})
+
+test('previously saved pins use the same label as new device locations', () => {
+  const saved = { ...mapLocation('mars', sydney), name: '地球映射点' }
+  assert.equal(placeLabel(saved, false), '我的位置')
+  assert.equal(placeLabel(saved, true), 'My location')
 })
 
 test('a new fix changes the mapped longitude without moving a saved location', () => {

@@ -22,9 +22,10 @@ export function earthFix(
 // Match latitude and local apparent solar time at one instant. Westward
 // rotation reverses the direction from solar noon towards afternoon.
 export function mapLocation(body: Body, { lat, lon, at }: EarthFix): Place {
-  if (body === 'earth') return { body, lat, lon, name: '我的位置' }
-  const hourAngle = lon - sunlight('earth', at).lon
-  const offset = Math.sign(planets[body].solarHours) * hourAngle
-  const mapped = wrap(sunlight(body, at).lon + offset + 180) - 180
-  return { body, lat, lon: +mapped.toFixed(4), name: '地球映射点' }
+  if (body !== 'earth') {
+    const hourAngle = lon - sunlight('earth', at).lon
+    const offset = Math.sign(planets[body].solarHours) * hourAngle
+    lon = +(wrap(sunlight(body, at).lon + offset + 180) - 180).toFixed(4)
+  }
+  return { body, lat, lon, name: '我的位置' }
 }

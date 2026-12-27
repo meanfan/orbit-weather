@@ -66,7 +66,6 @@ const names = {
   大西洋: 'Atlantic Ocean',
   自选位置: 'Custom location',
   我的位置: 'My location',
-  地球映射点: 'Mapped point',
 }
 
 const translations = new Map(Object.entries(names))
@@ -74,6 +73,8 @@ export function bodyLabel(body: Body, en: boolean) {
   return en ? body.charAt(0).toUpperCase() + body.slice(1) : planets[body].name
 }
 export function placeLabel({ body, name, lat, lon }: Place, en: boolean) {
+  // Earlier builds saved this name in the last location and favorites.
+  if (name === '地球映射点') name = '我的位置'
   if (translations.has(name)) return en ? translations.get(name)! : name
   return body === 'earth' ? localEarthLabel(name, lat, lon, en) : name
 }

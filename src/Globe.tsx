@@ -341,8 +341,8 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, gps, animate = f
           {gps && (
             <button
               className="tool-btn locate"
-              aria-label={t(body === 'earth' ? '使用我的位置' : '从地球定位')}
-              title={t(body === 'earth' ? '使用我的位置' : '从地球定位')}
+              aria-label={t('使用我的位置')}
+              title={t('使用我的位置')}
               aria-busy={gps.pending}
               disabled={gps.pending}
               onClick={gps.locate}

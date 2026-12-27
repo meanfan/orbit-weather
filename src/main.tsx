@@ -6,7 +6,8 @@ import { Globe, SolarTime } from './Globe'
 import { survivalTips } from './survival'
 import { Briefing, Hourly, Metrics, Week } from './Forecast'
 import { Symbol } from './Symbol'
-import { Popup, type Modal } from './Popup'
+import { Popup } from './Popup'
+import { usePopupNavigation } from './usePopupNavigation'
 import { planets, initial, formatCoords, key, type Place } from './planets'
 import { sunlight } from './sun'
 import { project } from './projection'
@@ -28,7 +29,7 @@ function App() {
   const [fix, setFix] = useState<EarthFix>()
   const [favorites, setFavorites] = useStored<Place[]>('favorites', [])
   const [units, setUnits] = useStored<Units>('units', { temp: '°C', speed: 'm/s' })
-  const [modal, setModal] = useState<Modal>(null)
+  const { modal, setModal, back, nested } = usePopupNavigation()
   const [revision, setRevision] = useState(0)
   const bars = useSystemBars()
   const awake = useKeepAwake()
@@ -104,12 +105,12 @@ function App() {
       if (e.key === 'Escape' && !document.querySelector('dialog[open]')) setPreview(0)
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
-        setModal({ type: 'planets' })
+        if (!modal) setModal({ type: 'planets' })
       }
     }
     document.addEventListener('keydown', keyboard)
     return () => document.removeEventListener('keydown', keyboard)
-  }, [])
+  }, [modal, setModal])
   const status = sourceName(data.source)
   const summary = temp(hour.temp, units)
   return (
@@ -266,6 +267,8 @@ function App() {
             {...{
               modal,
               setModal,
+              back,
+              nested,
               place,
               fix,
               choose,

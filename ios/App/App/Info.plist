@@ -5,9 +5,9 @@
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
   <key>NSLocationWhenInUseUsageDescription</key>
-  <string>When you tap the location button, Orbit Weather uses your coordinates for local weather or to find a corresponding spot on another planet.</string>
+  <string>Orbit Weather uses your location to show the forecast when you tap the location button.</string>
   <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-  <string>When you tap the location button, Orbit Weather uses your coordinates for local weather or to find a corresponding spot on another planet.</string>
+  <string>Orbit Weather uses your location to show the forecast when you tap the location button.</string>
   <key>UIUserInterfaceStyle</key>
   <string>Dark</string>
 	<key>CFBundleDevelopmentRegion</key>

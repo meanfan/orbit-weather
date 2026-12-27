@@ -47,13 +47,11 @@ The mobile Earth screenshots use sample weather to illustrate rain and snow.
 
 Clouds, rain, snow and drifting sand move behind the entire forecast. **Settings** includes units and reduced motion. Android also offers transparent system bars and immersive fullscreen.
 
-### Map your Earth location
+### My location
 
-Tap the navigation arrow below the globe for an immediate forecast. In the location picker, select **Use my location** on Earth or **Map my Earth location** on another world. Check the coordinates and select **View weather**. Manual entry and globe selection also work without location access.
+Tap the navigation arrow below the globe for an immediate forecast, or select **Use my location** in the location picker. On each world, the pin is labeled **My location**. In the picker you can check the coordinates before selecting **View weather**.
 
-Earth uses the coordinates from your device. On other worlds, **Mapped point** keeps your latitude and adjusts longitude to match local apparent solar time at the instant of mapping. This accounts for the retrograde rotation of Venus and Uranus. It is a simulated correspondence. Daylight still depends on the season and sunlight on that world.
-
-Location access is a one-time request when you tap the button. Switching worlds reuses the same fix in this session until you pick another spot manually. Previewing forecast hours keeps the pin fixed. Tap again for a new fix. Conversion runs on your device and only the selected point is saved. Browser geolocation requires HTTPS or localhost.
+The app requests your location once per tap. Switching worlds reuses that location in the current session until you pick a point manually. Previewing forecast hours keeps the pin fixed. Tap again to update it. Browser geolocation requires HTTPS or localhost.
 
 ### Optional settings
 

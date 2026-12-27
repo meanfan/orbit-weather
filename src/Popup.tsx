@@ -39,6 +39,8 @@ export type Modal =
 type Props = {
   modal: NonNullable<Modal>
   setModal: (m: Modal) => void
+  back: () => void
+  nested: boolean
   place: Place
   fix?: EarthFix
   choose: (p: Place, fix?: EarthFix) => void
@@ -68,7 +70,7 @@ const labels = {
 
 export function Popup(props: Props) {
   const { t } = useLocale()
-  const { modal, setModal, place, choose } = props
+  const { modal, setModal, back, nested, place, choose } = props
   const dialog = useRef<HTMLDialogElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const open = (p: Place, fix?: EarthFix) => setModal({ type: 'map', point: p, fix })
@@ -95,7 +97,7 @@ export function Popup(props: Props) {
       ref={dialog}
       onCancel={(e) => {
         e.preventDefault()
-        setModal(null)
+        back()
       }}
       aria-labelledby="modal-title"
       style={{ '--accent': planets[body].color } as CSSProperties}
@@ -106,11 +108,11 @@ export function Popup(props: Props) {
     >
       <div className="pop-frame">
         <div className="pop-title">
-          {modal.type === 'map' && (
+          {(modal.type === 'map' || nested) && (
             <button
               className="square"
-              aria-label={t('返回星球列表')}
-              onClick={() => setModal({ type: 'planets' })}
+              aria-label={t(modal.type === 'map' ? '返回星球列表' : '返回设置')}
+              onClick={nested ? back : () => setModal({ type: 'planets' })}
             >
               <ArrowLeft />
             </button>
@@ -434,23 +436,12 @@ function Location({
             onClick={gps.locate}
           >
             <LocateFixed size={17} />
-            {t(body === 'earth' ? '使用我的位置' : '从地球定位')}
+            {t('使用我的位置')}
           </button>
         </div>
         <div role="status">
-          {gps.pending || gps.error ? (
+          {(gps.pending || gps.error) && (
             <p className={gps.error ? 'err' : 'helper'}>{t(gps.error ?? '定位中…')}</p>
-          ) : (
-            body !== 'earth' && (
-              <p className="helper mapping-note">
-                {fix && (
-                  <span>
-                    {t('地球坐标')} · {formatCoords(fix)}
-                  </span>
-                )}
-                {t('保留地球纬度，经度按定位时的太阳时换算。')}
-              </p>
-            )
           )}
         </div>
         {text.trim() ? (
@@ -778,9 +769,7 @@ function Sources({ data, place, retry }: Props) {
           projection and lighting under{' '}
           <Link url="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Link>. Search terms and
           coordinates for Earth forecasts go to Open-Meteo. The app requests device location only when you tap
-          a location button. On other worlds, the app keeps your latitude and adjusts longitude to match local
-          solar time when you locate. This mapping runs on your device. It stays fixed as you preview the
-          forecast.
+          a location button.
         </p>
       ) : (
         <p>
@@ -789,7 +778,7 @@ function Sources({ data, place, retry }: Props) {
           <Link url="https://www.solarsystemscope.com/textures/">Solar System Scope</Link>，按{' '}
           <Link url="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Link>{' '}
           授权，已进行球面投影和光照处理。搜索词、地球天气查询坐标会发送至
-          Open-Meteo。仅在点击定位按钮时获取一次设备位置。其他星球在本机保留地球纬度，按定位时的当地太阳时换算经度。切换预报时段不会移动选点。
+          Open-Meteo。仅在点击定位按钮时获取一次设备位置。
         </p>
       )}
       <section className="licenses">

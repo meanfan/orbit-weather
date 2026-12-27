@@ -94,6 +94,7 @@ export const english = {
   查看晨昏线: 'Show day–night boundary',
   放大选择位置: 'Open location picker',
   返回星球列表: 'Back to planets',
+  返回设置: 'Back to settings',
   关闭: 'Close',
   清除搜索: 'Clear search',
   '搜索星球、地标或地球城市': 'Search planets, landmarks or cities',
@@ -106,10 +107,6 @@ export const english = {
   '请在系统或浏览器设置中允许访问位置。': 'Allow location access in your device or browser settings.',
   '请先开启设备的定位服务。': 'Turn on location services on your device.',
   '定位超时，请重试或手动选点。': 'Location timed out. Retry or pick a point.',
-  从地球定位: 'Map my Earth location',
-  '保留地球纬度，经度按定位时的太阳时换算。':
-    'Keeps your latitude and matches local solar time at the moment of mapping.',
-  地球坐标: 'Earth coordinates',
   '定位不可用，请检查权限，或手动选择位置。':
     'Location unavailable. Check permissions or choose a place manually.',
   放大: 'Zoom in',

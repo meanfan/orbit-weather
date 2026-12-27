@@ -657,11 +657,6 @@ button.setting-switch {
 .location-actions .search-box + .locate-action {
   flex: none;
 }
-.mapping-note span {
-  display: block;
-  color: #eef3ff;
-  white-space: pre;
-}
 @media (max-width: 380px) {
   :lang(en) .location-actions {
     flex-direction: column;

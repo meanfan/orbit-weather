@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.Window;
 import android.webkit.WebView;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -28,6 +29,7 @@ public class MainActivity extends BridgeActivity {
         // Capacitor normally pads the entire WebView on Chromium < 140. Keep the
         // sky edge to edge on every version and inset only the HTML controls.
         WebView page = bridge.getWebView();
+        handleDialogBack(page);
         ViewCompat.setOnApplyWindowInsetsListener(decor, (view, insets) -> {
             applyInsets(view, page, insets);
             // The WebView already ends at the keyboard. Don't shrink its visual viewport twice.
@@ -55,6 +57,35 @@ public class MainActivity extends BridgeActivity {
             }
         });
         ViewCompat.requestApplyInsets(decor);
+    }
+
+    private void handleDialogBack(WebView page) {
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            private boolean pending;
+
+            @Override
+            public void handleOnBackPressed() {
+                if (pending) return;
+                pending = true;
+                // Let the open HTML dialog handle Back just like Escape. Only
+                // fall through to the platform when no dialog is showing.
+                page.evaluateJavascript(
+                    "(() => { const dialog = document.querySelector('dialog[open]');" +
+                    "if (!dialog) return false;" +
+                    "dialog.dispatchEvent(new Event('cancel', {cancelable:true})); return true; })()",
+                    handled -> {
+                        pending = false;
+                        if ("true".equals(handled) || isFinishing() || isDestroyed()) return;
+                        setEnabled(false);
+                        try {
+                            getOnBackPressedDispatcher().onBackPressed();
+                        } finally {
+                            setEnabled(true);
+                        }
+                    }
+                );
+            }
+        });
     }
 
     private static void applyInsets(View decor, WebView page, WindowInsetsCompat insets) {
