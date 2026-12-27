@@ -621,7 +621,7 @@ function SettingsPage({
       />
       <SettingSwitch
         title={t('生存建议')}
-        hint={t('根据各项读数提供科幻探险提示，仅供娱乐。')}
+        hint={t('以星球殖民为背景，提供基地作业提示。仅供娱乐。')}
         checked={survival}
         toggle={() => setSurvival(!survival)}
       />

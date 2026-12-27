@@ -22,7 +22,7 @@ try {
       const overflow = await page.evaluate(() =>
         Array.from(
           document.querySelectorAll(
-            'header,.overview,.current,.card-head,.pref,.pop-content,.where,.meta,.day>button,.conditions',
+            'header,.overview,.current,.card-head,.pref,.pop-content,.where,.meta,.day>button,.conditions,.briefing,.metric-tip,.day-tip',
           ),
         )
           .filter((x) => x.scrollWidth > x.clientWidth + 2)
@@ -53,9 +53,11 @@ try {
     await tap('Settings')
     await layout()
     await tap('°F')
+    await page.getByRole('switch', { name: 'Survival tips' }).click()
     await tap('Close')
     await page.reload()
     await page.getByText('24-hour forecast', { exact: true }).waitFor()
+    assert.match(await page.locator('.briefing small').innerText(), /Planetary colonization/)
     assert.equal(await language(), 'en')
     await layout()
     await tap('Favorites')
@@ -97,6 +99,7 @@ try {
     await tap('中文')
     await tap('关闭')
     assert.match(await page.title(), /星际天气 · 地球 · 莫斯科/)
+    assert.match(await page.locator('.briefing small').innerText(), /星球殖民/)
     await page.reload()
     await page.locator('h1').waitFor()
     assert.equal(await language(), 'zh-CN')

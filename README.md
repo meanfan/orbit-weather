@@ -53,7 +53,7 @@ These preferences are off by default and saved on your device.
 
 - **Keep screen on** prevents automatic screen dimming while Orbit Weather is visible on Android, iOS and supported mobile browsers. It uses more battery.
 - **Enhanced effects** adds heat shimmer, frost and stronger gusts across the forecast. Earth uses Open-Meteo’s apparent temperature when available. Other worlds use modeled temperatures. Reduced motion keeps the scene still.
-- **Survival tips** adds fictional expedition notes for the selected hour, each instrument and expanded daily forecasts. These are for entertainment only.
+- Turn on **Survival tips** to see **Planetary colonization** advice for the selected hour, individual readings and expanded daily forecasts. These fictional tips cover topics like airlock maintenance and power reserves for life support. For entertainment only.
 
 ## Data and privacy
 

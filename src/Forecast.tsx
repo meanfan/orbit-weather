@@ -225,7 +225,7 @@ export function Briefing({
           {t('生存建议')}
         </h2>
         <small>
-          {t('科幻模拟')} · {hour.tomorrow && t('明天') + ' '}
+          {t('星球殖民')} · {hour.tomorrow && t('明天') + ' '}
           {label(hour.label)}
         </small>
       </div>

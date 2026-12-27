@@ -2,14 +2,14 @@ import type { Message } from './messages'
 import { planets, type Body } from './planets'
 import type { Day, Forecast, Reading, Sky } from './weather'
 
-// Fictional expedition prompts. Use the original SI readings before unit conversion.
+// Fictional colony operations. Use the original SI readings before unit conversion.
 function thermal(body: Body, temperature: number): Message {
   if (body === 'venus') return '乘员留在轨道舱，派隔热探针下潜。'
   if (planets[body].gas) return '进入云层前，先给探针电池组预热。'
   if (planets[body].bare && temperature >= 32) return '让探测车退入阴影，检查冷却回路。'
   if (temperature <= -50) return '预热宇航服关节，将备用电池放入恒温舱。'
   if (planets[body].bare) return '跟踪阴影边界，地表温度可能骤变。'
-  if (temperature >= 32) return '暂停勘测，进阴凉处降温，补充饮水。'
+  if (temperature >= 32) return '暂停露天施工，返回基地降温、补水。'
   if (temperature <= 5) return '扣好保温内衬，缩短舱外轮班时间。'
   if (body === 'mars') return '进入背阴坡前，测试宇航服加热器。'
   return '打开内衬通风口，为返程带一层保暖衣。'
@@ -22,14 +22,14 @@ function conditions(body: Body, sky: Sky, wind: number): Message {
   if (planets[body].gas)
     return sky === 'storm' ? '涡旋可能切断通信，召回云层探针。' : '保持轨道观测，这里没有可着陆的固体表面。'
   if (sky === 'storm') return '雷暴来临，停止勘测，进入坚固建筑并远离窗户。'
-  if (sky === 'sandstorm' || (body === 'mars' && sky === 'wind')) return '留在舱内，锁闭气闸，切换雷达导航。'
+  if (sky === 'sandstorm' || (body === 'mars' && sky === 'wind')) return '暂停舱外作业，锁闭基地气闸，检查滤尘网。'
   if (sky === 'dust' || sky === 'haze') return '盖好光学镜头，检查气闸滤尘网。'
   if (wind >= 14) return '暂停外勤，远离临时搭建物。'
   if (sky === 'snow') return '积雪会盖住车辙，先布设返航信标。'
   if (sky === 'rain') return '封好设备箱，避开低洼积水区。'
   if (sky === 'fog') return '降低探测车速度，打开近距雷达。'
   if (sky === 'night' || sky === 'few') return '互检头盔灯，保持在基地信标覆盖范围内。'
-  if (sky === 'cloud' || sky === 'partly') return '云层可能遮光，为太阳能充电中断预留电量。'
+  if (sky === 'cloud' || sky === 'partly') return '云层遮光，为基地的生命维持系统预留电量。'
   return '为外露传感器遮光，复核返航路线。'
 }
 
@@ -62,8 +62,8 @@ export function survivalTips(body: Body, hour: Reading, data: Forecast) {
       humidity != null && humidity >= 75
         ? '开启面罩除雾，保持镜组干燥。'
         : humidity != null && humidity <= 30
-          ? '检查饮水袋与舱内加湿器。'
-          : '备用传感器放入干燥箱。',
+          ? '检查基地供水和居住舱加湿器。'
+          : '把温室的备用传感器放入干燥箱。',
     solar:
       solar >= 800
         ? '将外露镜组收回遮阳板后方。'
