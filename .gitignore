@@ -23,3 +23,5 @@ release/
 .DS_Store
 *.apk
 *.idsig
+.orbit-weather-signing/
+*.pfx

@@ -1,0 +1,77 @@
+# 星际天气 · Orbit Weather
+
+[English](README.md) · **简体中文**
+
+[![最新版本](https://img.shields.io/github/v/release/meanfan/orbit-weather?label=Release)](https://github.com/meanfan/orbit-weather/releases/latest)
+[![构建](https://github.com/meanfan/orbit-weather/actions/workflows/packages.yml/badge.svg)](https://github.com/meanfan/orbit-weather/actions/workflows/packages.yml)
+[![许可](https://img.shields.io/badge/code-MIT-blue)](LICENSE)
+
+查完家门口的天气，再去火星水手峡谷看一场日落。星际天气支持在三维球面上探索太阳系八大行星和月球。地球预报来自 Open-Meteo，其余八个天体采用科普模型估算。
+
+[下载最新版本](https://github.com/meanfan/orbit-weather/releases/latest) · [反馈问题](https://github.com/meanfan/orbit-weather/issues)
+
+<p align="center">
+  <img src="docs/images/mars.jpg" width="24%" alt="火星水手峡谷的昼夜分界">
+  <img src="docs/images/planets.jpg" width="24%" alt="选择八大行星或月球">
+  <img src="docs/images/earth.jpg" width="24%" alt="北京雨天与三维地球">
+  <img src="docs/images/forecast.jpg" width="24%" alt="飘雪背景下的七日预报与气象指标">
+</p>
+
+应用界面为简体中文。截图使用示例天气，展示不同天气下的界面效果。
+
+## 下载
+
+| 平台 | 下载 | 适用设备 |
+| --- | --- | --- |
+| Android | [APK](https://github.com/meanfan/orbit-weather/releases/latest/download/OrbitWeather-android.apk) | Android 7 及以上 |
+| Windows | [EXE](https://github.com/meanfan/orbit-weather/releases/latest/download/OrbitWeather-win-x64.exe) | 64 位 Intel 或 AMD 电脑 |
+| macOS | [Apple 芯片版 DMG](https://github.com/meanfan/orbit-weather/releases/latest/download/OrbitWeather-mac-arm64.dmg) · [Intel 版 DMG](https://github.com/meanfan/orbit-weather/releases/latest/download/OrbitWeather-mac-x64.dmg) | 在「关于本机」中查看芯片型号 |
+| iOS 和 iPadOS | [IPA](https://github.com/meanfan/orbit-weather/releases/latest/download/OrbitWeather-ios.ipa) | 适用于 iOS 15 及以上的开发者包，安装前需配置设备授权 |
+
+[SHA-256 校验值](https://github.com/meanfan/orbit-weather/releases/latest/download/SHA256SUMS.txt) · [历史版本与安装提示](https://github.com/meanfan/orbit-weather/releases)
+
+## 开始探索
+
+1. 点击 **切换星球**，或按 **Ctrl / ⌘ + K**。可以搜索名称、拖动球面后点击选点，也可以输入十进制度数。东经和北纬为正。
+2. 点击 **查看天气**。在地球上，还可以授权使用设备位置。点一下星标就能收藏地点。
+3. 横向浏览未来 24 小时的气温和风速，展开七日预报中的日期查看详情。点选某个小时可预览当时的日照和天气，点击 **回到现在** 或按 **Esc** 退出预览。
+4. 点击 **查看晨昏线** 将镜头转到昼夜分界。转动星球和滚动列表时，时间与同一地点的日照保持一致。
+
+云层、雨雪和沙尘在整个预报页面的背景中流动。可在 **设置** 中切换单位和关闭动态效果。Android 还支持透明系统栏和全屏隐藏。
+
+## 数据与隐私
+
+- **地球** 使用 [Open-Meteo](https://open-meteo.com/) 的网格预报和[地名搜索](https://open-meteo.com/en/docs/geocoding-api)，地名数据来自 GeoNames。每 15 分钟尝试刷新预报。商业使用前请核对数据提供方的服务条款。
+- **其他天体** 根据经纬度、光照和天体参数估算温度、气压及风速。一个火星日约为 24 小时 39 分钟，气态巨行星和冰巨行星采用 1 bar 参考气压层。模型用于科普探索，请勿用作安全决策依据。
+- **昼夜** 由 [Astronomy Engine](https://github.com/cosinekitty/astronomy) 根据轨道和自转计算，时钟每 15 秒刷新。云图、夜灯和地景为视觉模拟。日照模型未计入大气折射、地形遮挡和日食。
+- **离线使用** 需要先完成资源缓存。地球可复用最近一小时内同一地点的预报，其余情况标注 **离线估算**。收藏与偏好保存在当前设备。获取天气和搜索地名时，会向数据提供方发送坐标或搜索词。
+
+## 本地运行
+
+需要 Node.js 24.5 或更高版本和 npm。
+
+```sh
+git clone https://github.com/meanfan/orbit-weather.git
+cd orbit-weather
+npm ci
+npm run dev
+```
+
+打开 Vite 输出的网址。预览生产构建时，依次执行 `npm run build` 和 `npm run preview -- --port 4173 --strictPort`。将 `dist/` 发布到 HTTPS 网站根目录即可支持安装与离线使用。
+
+| 用途 | 命令 |
+| --- | --- |
+| 单元测试 | `npm test` |
+| 启动预览后运行浏览器测试 | `npm run test:scene`、`npm run test:ui`、`npm run test:offline` |
+| 同步 Capacitor 移动端项目 | `npm run sync:android` 或 `npm run sync:ios` |
+| 构建 Electron 桌面应用 | 先执行 `npm ci --prefix desktop`，再在 macOS 执行 `npm run dmg`，或在 Windows 执行 `npm run exe` |
+
+浏览器测试默认使用 Chromium，可用 `CHROME_PATH` 和 `APP_URL` 修改浏览器路径和预览地址。界面与离线测试需要访问 Open-Meteo。Android 构建需要 JDK 21 和 Android SDK 36，iOS 构建需要 macOS 和 Xcode 26。
+
+## 资源与许可
+
+应用代码采用 [MIT 许可](LICENSE)，第三方资源遵循各自的使用条款。
+
+- 星球贴图来自 [Solar System Scope](https://www.solarsystemscope.com/textures/)，经 [astrabros](https://github.com/astrabros/solarsystem-textures) 与 [GemB1123](https://github.com/GemB1123/gemb-planet-textures) 获取，已针对球面投影、光照和云层合成调整。贴图与 Open-Meteo 天气数据按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。
+- [Natural Earth](https://www.naturalearthdata.com/) 提供公有领域地理数据。[NASA](https://nssdc.gsfc.nasa.gov/planetary/factsheet/)、[Mars24](https://www.giss.nasa.gov/tools/mars24/help/algorithm.html) 和 [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) 提供天体参数、算法参考与核验样本。
+- 使用 React、TypeScript、Vite、Capacitor 和 Electron 构建。界面图标来自 [Lucide](https://lucide.dev/)，拉丁字体来自 [Inter](https://rsms.me/inter/)。详见[第三方许可](LICENSES/)。
