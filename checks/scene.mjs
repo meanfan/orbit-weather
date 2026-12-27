@@ -40,6 +40,69 @@ const data = {
     weather_code: [61, 71, 95, 3, 45, 2, 0],
   },
 }
+// Compare the middle of three subpixel steps with its neighbors. Nearest
+// sampling produces large flashes even under a slow, constant-speed drag.
+async function checkDrag(page) {
+  const globe = page.locator('.map-stage canvas')
+  await page.waitForFunction(() => document.querySelector('.map-stage canvas')?.width > 300)
+  await globe.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  )
+  const box = await globe.boundingBox()
+  const x = box.x + box.width / 2,
+    y = box.y + box.height / 2
+  const width = await globe.evaluate((el) => el.width)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  const { change, flicker, movingSize, gpu } = await globe.evaluate(
+    async (el, { x, y }) => {
+      const probe = document.createElement('canvas')
+      const size = (probe.width = probe.height = Math.round(el.getBoundingClientRect().width))
+      const ctx = probe.getContext('2d', { willReadFrequently: true })
+      ctx.imageSmoothingQuality = 'high'
+      async function frame(offset) {
+        el.dispatchEvent(
+          new PointerEvent('pointermove', {
+            pointerId: 1,
+            clientX: x + offset,
+            clientY: y,
+            buttons: 1,
+            bubbles: true,
+          }),
+        )
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        ctx.clearRect(0, 0, size, size)
+        ctx.drawImage(el, 0, 0, size, size)
+        return ctx.getImageData(0, 0, size, size).data
+      }
+      const a = await frame(30),
+        b = await frame(30.2),
+        c = await frame(30.4)
+      let change = 0,
+        flicker = 0,
+        count = 0
+      for (let i = 1; i < c.length; i += 4) {
+        if (c[i + 2] < 255) continue
+        change += Math.abs(a[i] - c[i])
+        flicker += Math.abs((a[i] + c[i]) / 2 - b[i])
+        count++
+      }
+      return {
+        change: change / count,
+        flicker: flicker / count,
+        movingSize: el.width,
+        gpu: !!el.getContext('webgl2'),
+      }
+    },
+    { x, y },
+  )
+  await page.mouse.up()
+  assert.ok(change > 0.05, 'drag must actually rotate the globe')
+  assert.ok(flicker < 0.8, 'excessive subpixel shimmer: ' + flicker)
+  if (gpu) assert.equal(movingSize, width, 'hardware rendering should maintain full resolution')
+  console.log(gpu ? 'WebGL2' : 'Canvas', 'drag, mean brightness fluctuation', flicker.toFixed(3))
+}
+
 async function scene(mobile) {
   const page = await browser.newPage({
     locale: 'zh-CN',
@@ -49,6 +112,19 @@ async function scene(mobile) {
     serviceWorkers: 'block',
   })
   page.on('pageerror', (err) => errors.push(err.message))
+  page.on('console', (msg) => {
+    if (msg.text().includes('Falling back to Canvas 2D')) errors.push(msg.text())
+  })
+  // Exercise the shader on headless Chromium even when only SwiftShader
+  // is installed. Browsers can omit this optional driver information.
+  if (!mobile)
+    await page.addInitScript(() => {
+      if (!window.WebGL2RenderingContext) return
+      const get = WebGL2RenderingContext.prototype.getExtension
+      WebGL2RenderingContext.prototype.getExtension = function (name) {
+        return name === 'WEBGL_debug_renderer_info' ? null : get.call(this, name)
+      }
+    })
   page.setDefaultTimeout(12000)
   await page.route('**/api/weather?*', (r) => r.fulfill({ json: data }))
   const button = (name) => page.getByRole('button', { name, exact: true })
@@ -104,6 +180,9 @@ async function scene(mobile) {
   assert.ok((await surface()) === before, 'centering should restore identical sunlight')
   await click('切换星球')
   await click('地球')
+  await click('放大')
+  await click('放大')
+  await checkDrag(page)
   await click('查看天气')
   await page.locator('.weather-world.earth.rain').waitFor()
   assert.deepEqual(await page.locator('.day').evaluateAll((rows) => rows.map((r) => r.dataset.weather)), [

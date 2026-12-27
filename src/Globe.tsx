@@ -15,6 +15,7 @@ import { clamp, identify, planets, wrap, type Place } from './planets'
 import { project, pick, type View } from './projection'
 import { sunlight } from './sun'
 import { texture, renderGlobe, lighting } from './renderer'
+import { createGlobeGL } from './globeGL'
 
 export const SolarTime = createContext<number>(0)
 
@@ -87,6 +88,8 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false 
   const [attempt, setAttempt] = useState(0)
   const [size, setSize] = useState(0)
   const canvas = useRef<HTMLCanvasElement>(null)
+  const gpu = useRef<ReturnType<typeof createGlobeGL>>(null)
+  const [software, setSoftware] = useState(mini)
   const drag = useRef<{ startX: number; startY: number; view: View; id: number; dragged: boolean } | null>(
     null,
   )
@@ -105,7 +108,7 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false 
     const observer = new ResizeObserver(([e]) => setSize(Math.round(e.contentRect.width)))
     observer.observe(canvas.current!)
     return () => observer.disconnect()
-  }, [])
+  }, [software])
   useEffect(() => {
     let disposed = false
     texture(body, mini)
@@ -121,12 +124,33 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false 
   }, [body, attempt, mini])
 
   useLayoutEffect(() => {
-    if (!size || !image || !canvas.current) return
-    const dim = moving
-      ? Math.min(295, size)
-      : Math.min(960, Math.ceil(size * Math.max(1.8, devicePixelRatio)))
-    renderGlobe(canvas.current, dim, image, body, view, sun)
-  }, [image, size, view, moving, body, sun])
+    const el = canvas.current
+    if (!image || !el || software) return
+    const fallback = () => {
+      // Switching context types replaces the canvas and its pointer capture.
+      drag.current = null
+      setMoving(false)
+      setSoftware(true)
+    }
+    const renderer = createGlobeGL(el, image, body)
+    if (!renderer) return fallback()
+    gpu.current = renderer
+    el.addEventListener('webglcontextlost', fallback)
+    return () => {
+      el.removeEventListener('webglcontextlost', fallback)
+      renderer.dispose()
+      gpu.current = null
+    }
+  }, [image, body, software])
+
+  const fullSize = Math.min(960, Math.ceil(size * Math.max(1.8, devicePixelRatio)))
+  const dim =
+    software && moving ? Math.min(352, Math.ceil(size * Math.min(1.35, devicePixelRatio))) : fullSize
+  useLayoutEffect(() => {
+    if (!dim || !image || !canvas.current) return
+    if (gpu.current) gpu.current.draw(dim, view, sun)
+    else if (software) renderGlobe(canvas.current, dim, image, body, view, sun)
+  }, [image, dim, view, software, body, sun])
 
   function flyTo(dest: View, duration: number) {
     cancelAnimationFrame(glide.current)
@@ -235,6 +259,7 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false 
           </div>
         )}
         <canvas
+          key={software ? '2d' : 'webgl'}
           ref={canvas}
           aria-hidden={mini}
           aria-label={
