@@ -12,6 +12,8 @@ import { sunlight } from './sun'
 import { project } from './projection'
 import { temp, clock, type Units } from './weather'
 import { useStored, useWeather } from './useWeather'
+import type { EarthFix } from './location'
+import { useDeviceLocation } from './useDeviceLocation'
 import { useKeepAwake } from './useKeepAwake'
 import { useSystemBars } from './useSystemBars'
 import { Atmosphere } from './Atmosphere'
@@ -22,6 +24,8 @@ import './forecast-scene.css'
 function App() {
   const { t, en, label, status: sourceName, planetName, placeName } = useLocale()
   const [place, setPlace] = useStored('place', initial)
+  // The source fix is only reused while exploring in this session.
+  const [fix, setFix] = useState<EarthFix>()
   const [favorites, setFavorites] = useStored<Place[]>('favorites', [])
   const [units, setUnits] = useStored<Units>('units', { temp: '°C', speed: 'm/s' })
   const [modal, setModal] = useState<Modal>(null)
@@ -42,6 +46,15 @@ function App() {
   const [preview, setPreview] = useState(0)
   const { data, retry, now } = useWeather(place)
   const { body } = place
+  const gps = useDeviceLocation(body, choose)
+  useEffect(() => {
+    if (modal) gps.cancel()
+  }, [modal, gps.cancel])
+  useEffect(() => {
+    if (!gps.error) return
+    const timeout = setTimeout(gps.cancel, 6500)
+    return () => clearTimeout(timeout)
+  }, [gps.error, gps.cancel])
   const planet = planets[body]
   const favorite = favorites.some((f) => key(f) === key(place))
   const props = { data, place, units }
@@ -68,18 +81,20 @@ function App() {
   function selectHour(i: number) {
     setPreview(i ? data.hours[i].time : 0)
   }
-  function pick(p: Place) {
+  function pick(p: Place, source?: EarthFix) {
+    gps.cancel()
+    setFix(source)
     setPreview(0)
     setPlace(p)
   }
-  function choose(p: Place) {
-    pick(p)
+  function choose(p: Place, source?: EarthFix) {
+    pick(p, source)
     setRevision((n) => n + 1)
     setModal(null)
     window.scrollTo({ top: 0 })
   }
   function openMap() {
-    setModal({ type: 'map', point: place })
+    setModal({ type: 'map', point: place, fix })
   }
   useEffect(() => {
     document.title = [t('星际天气'), planetName(body), placeName(place)].join(' · ')
@@ -217,6 +232,7 @@ function App() {
                 place={place}
                 onPick={pick}
                 onExpand={openMap}
+                gps={gps}
                 animate={animate && !modal}
               />
             </div>
@@ -251,6 +267,7 @@ function App() {
               modal,
               setModal,
               place,
+              fix,
               choose,
               units,
               setUnits,

@@ -315,13 +315,13 @@
 .primary:hover {
   filter: brightness(1.05);
 }
-.earth-lookup {
+.location-actions {
   display: flex;
   gap: 8px;
   margin-top: 12px;
   align-items: center;
 }
-.earth-lookup .search-box {
+.location-actions .search-box {
   flex: 1;
   height: 39px;
   min-width: 0;
@@ -638,4 +638,36 @@ button.setting-switch {
 .setting-switch[aria-checked='true'] i::before {
   background: #141927;
   transform: translateX(18px);
+}
+.locate-action {
+  flex: 1 0 auto;
+  gap: 7px;
+  min-height: 39px;
+  padding: 7px 11px;
+  border-radius: 11px;
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 9%, transparent);
+  font-size: 13px;
+}
+.locate-action:active,
+.locate-action:focus-visible {
+  background: color-mix(in srgb, var(--accent) 19%, transparent);
+}
+.location-actions .search-box + .locate-action {
+  flex: none;
+}
+.mapping-note span {
+  display: block;
+  color: #eef3ff;
+  white-space: pre;
+}
+@media (max-width: 380px) {
+  :lang(en) .location-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  :lang(en) .location-actions .search-box {
+    flex: none;
+  }
 }

@@ -41,11 +41,19 @@ The mobile Earth screenshots use sample weather to illustrate rain and snow.
 ## Explore a world
 
 1. Choose **Switch planet**, or press **Ctrl / ⌘ + K**. Search for a planet or landmark in either language, rotate the globe and tap a point, or enter decimal coordinates. East and north are positive.
-2. Select **View weather**. On Earth you can also use your device's location with permission. Mark a spot with the star to save it.
+2. Select **View weather**. Mark a spot with the star to save it.
 3. Scroll through the next 24 hours or expand a day in the seven-day outlook. Tap an hour to preview its lighting and weather. Select **Back to now** or press **Esc** to return.
 4. Use **Show day–night boundary** to center the day–night boundary. Moving the camera or scrolling preserves the time and the sunlight at each location.
 
 Clouds, rain, snow and drifting sand move behind the entire forecast. **Settings** includes units and reduced motion. Android also offers transparent system bars and immersive fullscreen.
+
+### Map your Earth location
+
+Tap the navigation arrow below the globe for an immediate forecast. In the location picker, select **Use my location** on Earth or **Map my Earth location** on another world. Check the coordinates and select **View weather**. Manual entry and globe selection also work without location access.
+
+Earth uses the coordinates from your device. On other worlds, **Mapped point** keeps your latitude and adjusts longitude to match local apparent solar time at the instant of mapping. This accounts for the retrograde rotation of Venus and Uranus. It is a simulated correspondence. Daylight still depends on the season and sunlight on that world.
+
+Location access is a one-time request when you tap the button. Switching worlds reuses the same fix in this session until you pick another spot manually. Previewing forecast hours keeps the pin fixed. Tap again for a new fix. Conversion runs on your device and only the selected point is saved. Browser geolocation requires HTTPS or localhost.
 
 ### Optional settings
 

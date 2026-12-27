@@ -466,3 +466,42 @@
 .weather-world.paused *::after {
   animation-play-state: paused;
 }
+.tool-btn.locate {
+  color: var(--accent);
+}
+.tool-btn.locate svg {
+  fill: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.gps-status {
+  pointer-events: none;
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(6% + 45px);
+  width: max-content;
+  max-width: 92%;
+  padding: 9px 15px;
+  border-radius: 14px;
+  background: #101826f2;
+  border: 1px solid var(--edge);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+@media (max-width: 700px) {
+  .orbit-tools .tool-btn.locate {
+    right: 41px;
+  }
+  .hero .orbit-tools span {
+    margin-right: 35px;
+  }
+  .hero .orbit-tools:has(.lucide-crosshair) span {
+    margin: 0;
+  }
+}
+@media (max-width: 360px) {
+  .hero .orbit-tools:has(.lucide-crosshair) span svg {
+    display: none;
+  }
+}

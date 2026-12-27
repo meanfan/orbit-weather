@@ -10,7 +10,8 @@ import {
   type PointerEvent,
   type CSSProperties,
 } from 'react'
-import { Eclipse, Crosshair, Rotate3D, Maximize2, MapPin } from 'lucide-react'
+import type { useDeviceLocation } from './useDeviceLocation'
+import { Eclipse, Crosshair, Rotate3D, Maximize2, MapPin, Navigation } from 'lucide-react'
 import { clamp, identify, planets, wrap, type Place } from './planets'
 import { project, pick, type View } from './projection'
 import { sunlight } from './sun'
@@ -25,6 +26,7 @@ type Props = {
   mode?: 'small' | 'hero' | 'map'
   onPick?: (p: Place) => void
   onExpand?: () => void
+  gps?: ReturnType<typeof useDeviceLocation>
 }
 function initialView(place: Place, mode: Props['mode']): View {
   const gas = planets[place.body].gas
@@ -65,7 +67,7 @@ function Rings({ view, front }: { view: View; front?: boolean }) {
   )
 }
 
-export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false }: Props) {
+export function Globe({ place, mode = 'hero', onPick, onExpand, gps, animate = false }: Props) {
   const { t, en, planetName, placeName } = useLocale()
   const { body } = place,
     mini = mode === 'small'
@@ -304,6 +306,11 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false 
           </div>
         )}
       </div>
+      {gps && (gps.pending || gps.error) && (
+        <div className="gps-status" role="status">
+          {t(gps.error ?? '定位中…')}
+        </div>
+      )}
       {!mini && (
         <div className="orbit-tools">
           <span>
@@ -329,6 +336,18 @@ export function Globe({ place, mode = 'hero', onPick, onExpand, animate = false 
               onClick={showHorizon}
             >
               <Eclipse />
+            </button>
+          )}
+          {gps && (
+            <button
+              className="tool-btn locate"
+              aria-label={t(body === 'earth' ? '使用我的位置' : '从地球定位')}
+              title={t(body === 'earth' ? '使用我的位置' : '从地球定位')}
+              aria-busy={gps.pending}
+              disabled={gps.pending}
+              onClick={gps.locate}
+            >
+              <Navigation size={17} />
             </button>
           )}
           {onExpand && (

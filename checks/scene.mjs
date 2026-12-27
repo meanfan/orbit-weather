@@ -167,6 +167,68 @@ async function checkOptions(page, mobile) {
   console.log(mobile ? 'mobile' : 'desktop', 'opt-in effects and survival tips passed')
 }
 
+async function checkLocation(page) {
+  const click = (name) => page.getByRole('button', { name, exact: true }).click()
+  const lat = page.getByLabel('纬度', { exact: true })
+  const lon = page.getByLabel('经度', { exact: true })
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('orbit:place')))
+  const coords = { latitude: -33.868831, longitude: 151.209336 }
+  await page.evaluate(() => {
+    window.gpsCalls = 0
+    Object.defineProperty(navigator, 'geolocation', {
+      value: {
+        getCurrentPosition(ok, fail) {
+          window.gpsCalls++
+          window.reply = ok
+          window.refuse = fail
+        },
+      },
+    })
+  })
+  await page.locator('.tool-btn.locate').click()
+  await page.locator('.gps-status').waitFor()
+  const request = page.waitForRequest((r) => r.url().includes('/api/weather?'))
+  await page.evaluate((coords) => window.reply({ coords }), coords)
+  const query = new URL((await request).url()).searchParams
+  assert.equal(query.get('lat'), '-33.8688')
+  assert.equal(query.get('lon'), '151.2093')
+  await page.locator('.meta .earth').waitFor()
+  assert.equal((await read()).name, '我的位置')
+  await click('切换星球')
+  await click('火星')
+  assert.equal(await lat.inputValue(), '-33.8688')
+  assert.notEqual(await lon.inputValue(), '151.2093')
+  const mapped = +(await lon.inputValue())
+  assert.match(await page.locator('.mapping-note').innerText(), /151.21°E/)
+  assert.equal(await page.evaluate(() => window.gpsCalls), 1)
+  await click('查看天气')
+  await page.locator('.weather-world.mars').waitFor()
+  await page.locator('.hour').nth(2).click()
+  assert.deepEqual(await read(), { body: 'mars', name: '地球映射点', lat: -33.8688, lon: mapped })
+  await click('放大选择位置')
+  const gps = page.locator('dialog .locate-action')
+  await gps.click()
+  await page.evaluate(() => window.refuse({ code: 1 }))
+  await page.getByText(/允许访问位置/).waitFor()
+  assert.equal(+(await lon.inputValue()), mapped)
+  await gps.click()
+  await page.evaluate(() => window.reply({ coords: { latitude: 25, longitude: -122 } }))
+  await page.locator('.mapping-note span').waitFor()
+  assert.equal(await lat.inputValue(), '25')
+  await gps.click()
+  assert.ok(await page.locator('dialog .primary').isDisabled())
+  await lat.fill('12.5')
+  await page.evaluate((coords) => window.reply({ coords }), coords)
+  assert.equal(await lat.inputValue(), '12.5')
+  await click('查看天气')
+  await click('切换星球')
+  await click('月球')
+  assert.equal(await page.locator('.mapping-note span').count(), 0)
+  await click('关闭')
+  assert.equal((await read()).lat, 12.5)
+  console.log('Earth fix, cross-world mapping, denied permission and stale responses passed')
+}
+
 async function scene(mobile) {
   const page = await browser.newPage({
     locale: 'zh-CN',
@@ -335,6 +397,7 @@ async function scene(mobile) {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.locator('.app.still').waitFor()
   await checkOptions(page, mobile)
+  await checkLocation(page)
   assert.equal(await page.evaluate(() => document.body.scrollWidth <= innerWidth), true)
   await page.close()
   console.log(

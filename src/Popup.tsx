@@ -1,3 +1,5 @@
+import { mapLocation, type EarthFix } from './location'
+import { useDeviceLocation } from './useDeviceLocation'
 import type { useKeepAwake } from './useKeepAwake'
 import { useLocale } from './i18n'
 import { matchesPlace } from './placeNames'
@@ -31,12 +33,15 @@ const notices = import.meta.glob<string>('../LICENSES/*.txt', {
 })
 
 export type Modal =
-  { type: 'planets' | 'favorites' | 'settings' | 'about' } | { type: 'map'; point: Place } | null
+  | { type: 'planets' | 'favorites' | 'settings' | 'about' }
+  | { type: 'map'; point: Place; fix?: EarthFix }
+  | null
 type Props = {
   modal: NonNullable<Modal>
   setModal: (m: Modal) => void
   place: Place
-  choose: (p: Place) => void
+  fix?: EarthFix
+  choose: (p: Place, fix?: EarthFix) => void
   bars?: { hidden: boolean; setHidden: (hidden: boolean) => void }
   awake: ReturnType<typeof useKeepAwake>
   enhanced: boolean
@@ -66,7 +71,7 @@ export function Popup(props: Props) {
   const { modal, setModal, place, choose } = props
   const dialog = useRef<HTMLDialogElement>(null)
   const content = useRef<HTMLDivElement>(null)
-  const open = (p: Place) => setModal({ type: 'map', point: p })
+  const open = (p: Place, fix?: EarthFix) => setModal({ type: 'map', point: p, fix })
   useEffect(() => {
     const el = dialog.current!
     el.showModal()
@@ -116,8 +121,8 @@ export function Popup(props: Props) {
           </button>
         </div>
         <div className="pop-content" ref={content}>
-          {modal.type === 'planets' && <Planets {...{ place, open }} />}
-          {modal.type === 'map' && <Location initial={modal.point} choose={choose} />}
+          {modal.type === 'planets' && <Planets place={place} open={open} fix={props.fix} />}
+          {modal.type === 'map' && <Location initial={modal.point} initialFix={modal.fix} choose={choose} />}
           {modal.type === 'favorites' && <Favorites {...props} />}
           {modal.type === 'settings' && <SettingsPage {...props} />}
           {modal.type === 'about' && <Sources {...props} />}
@@ -259,7 +264,7 @@ function PlaceRow({ place, onClick }: { place: Place; onClick: () => void }) {
   )
 }
 
-function Planets({ place, open }: { place: Place; open: (p: Place) => void }) {
+function Planets({ place, open, fix }: { place: Place; open: Props['choose']; fix?: EarthFix }) {
   const [text, setText] = useState('')
   const { en, t, planetName } = useLocale()
   const query = text.trim().toLowerCase()
@@ -273,12 +278,12 @@ function Planets({ place, open }: { place: Place; open: (p: Place) => void }) {
         <div className="planet-grid">
           {filtered.map((body) => {
             const selected = body === place.body
-            const p = selected ? place : sites(body)[0]
+            const p = selected ? place : fix ? mapLocation(body, fix) : sites(body)[0]
             return (
               <button
                 className={'planet-tile ' + (selected ? 'selected' : '')}
                 key={body}
-                onClick={() => open(p)}
+                onClick={() => open(p, fix)}
                 aria-label={planetName(body)}
               >
                 {selected && <Check size={17} />}
@@ -297,7 +302,15 @@ function Planets({ place, open }: { place: Place; open: (p: Place) => void }) {
   )
 }
 
-function Location({ initial, choose }: { initial: Place; choose: (p: Place) => void }) {
+function Location({
+  initial,
+  initialFix,
+  choose,
+}: {
+  initial: Place
+  initialFix?: EarthFix
+  choose: Props['choose']
+}) {
   const { en, t, planetName, placeName } = useLocale()
   const { body } = initial,
     info = planets[body]
@@ -306,49 +319,25 @@ function Location({ initial, choose }: { initial: Place; choose: (p: Place) => v
   const [zoom, setZoom] = useState(1)
   const [view, setView] = useState(0)
   const [text, setText] = useState('')
-  const [gps, setGps] = useState<'' | '定位中…' | '定位不可用，请检查权限，或手动选择位置。'>('')
-  const request = useRef(0)
-  function change(p: Place, recenter = false) {
-    request.current++
-    setGps('')
+  const [fix, setFix] = useState(initialFix)
+  const gps = useDeviceLocation(body, (p, source) => change(p, true, source))
+  function change(p: Place, recenter = false, source?: EarthFix) {
+    gps.cancel()
+    setFix(source)
     setPoint(p)
     setValues([String(p.lat), String(p.lon)])
     setText('')
     if (recenter) setView((n) => n + 1)
   }
-  async function locate() {
-    const n = ++request.current
-    setGps('定位中…')
-    const options = { timeout: 10000, maximumAge: 300000, enableHighAccuracy: false }
-    try {
-      const { coords } =
-        import.meta.env.MODE === 'native' && location.protocol !== 'orbit:'
-          ? await (await import('@capacitor/geolocation')).Geolocation.getCurrentPosition(options)
-          : await new Promise<GeolocationPosition>((resolve, reject) =>
-              navigator.geolocation.getCurrentPosition(resolve, reject, options),
-            )
-      if (n === request.current)
-        change(
-          {
-            body: 'earth',
-            name: '我的位置',
-            lat: +coords.latitude.toFixed(4),
-            lon: +coords.longitude.toFixed(4),
-          },
-          true,
-        )
-    } catch {
-      if (n === request.current) setGps('定位不可用，请检查权限，或手动选择位置。')
-    }
-  }
   const valid = (a: string, b: number) => a.trim() !== '' && Number.isFinite(+a) && Math.abs(+a) <= b
   const ok = valid(values[0], 90) && valid(values[1], 180)
   function input(i: number, s: string) {
+    gps.cancel()
+    setFix(undefined)
     const arr = [...values]
     arr[i] = s
     setValues(arr)
     if (valid(arr[0], 90) && valid(arr[1], 180)) {
-      request.current++
       setPoint(identify(body, { lat: +arr[0], lon: +arr[1] }))
       setView((n) => n + 1)
     }
@@ -389,7 +378,7 @@ function Location({ initial, choose }: { initial: Place; choose: (p: Place) => v
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          if (ok && !text.trim()) choose(point)
+          if (ok && !text.trim() && !gps.pending) choose(point, fix)
         }}
       >
         <div className="target">
@@ -426,27 +415,44 @@ function Location({ initial, choose }: { initial: Place; choose: (p: Place) => v
               : t('北纬、东经为正，南纬、西经为负')
             : t('纬度范围 ±90°，经度范围 ±180°')}
         </p>
-        {body === 'earth' && (
-          <>
-            <div className="earth-lookup">
-              <SearchBox query={text} setQuery={setText} placeholder={t('搜索城市')} />
-              <button
-                type="button"
-                className="square"
-                title={t('使用我的位置')}
-                aria-label={t('使用我的位置')}
-                onClick={locate}
-              >
-                <LocateFixed />
-              </button>
-            </div>
-            {gps && (
-              <p className="helper" role="status">
-                {t(gps)}
+        <div className="location-actions">
+          {body === 'earth' && (
+            <SearchBox
+              query={text}
+              setQuery={(value) => {
+                gps.cancel()
+                setText(value)
+              }}
+              placeholder={t('搜索城市')}
+            />
+          )}
+          <button
+            type="button"
+            className="locate-action"
+            disabled={gps.pending}
+            aria-busy={gps.pending}
+            onClick={gps.locate}
+          >
+            <LocateFixed size={17} />
+            {t(body === 'earth' ? '使用我的位置' : '从地球定位')}
+          </button>
+        </div>
+        <div role="status">
+          {gps.pending || gps.error ? (
+            <p className={gps.error ? 'err' : 'helper'}>{t(gps.error ?? '定位中…')}</p>
+          ) : (
+            body !== 'earth' && (
+              <p className="helper mapping-note">
+                {fix && (
+                  <span>
+                    {t('地球坐标')} · {formatCoords(fix)}
+                  </span>
+                )}
+                {t('保留地球纬度，经度按定位时的太阳时换算。')}
               </p>
-            )}
-          </>
-        )}
+            )
+          )}
+        </div>
         {text.trim() ? (
           <div className="city-results">
             <Matches query={text.trim()} open={(p) => change(p, true)} earthOnly />
@@ -470,7 +476,7 @@ function Location({ initial, choose }: { initial: Place; choose: (p: Place) => v
             </div>
           </>
         )}
-        <button type="submit" disabled={!ok || !!text.trim()} className="primary">
+        <button type="submit" disabled={!ok || !!text.trim() || gps.pending} className="primary">
           {t('查看天气')}
           <ChevronRight size={17} />
         </button>
@@ -771,8 +777,10 @@ function Sources({ data, place, retry }: Props) {
           <Link url="https://www.solarsystemscope.com/textures/">Solar System Scope</Link> are adapted for
           projection and lighting under{' '}
           <Link url="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Link>. Search terms and
-          coordinates for Earth forecasts go to Open-Meteo. The app requests device location only when you
-          choose “Use my location”.
+          coordinates for Earth forecasts go to Open-Meteo. The app requests device location only when you tap
+          a location button. On other worlds, the app keeps your latitude and adjusts longitude to match local
+          solar time when you locate. This mapping runs on your device. It stays fixed as you preview the
+          forecast.
         </p>
       ) : (
         <p>
@@ -781,7 +789,7 @@ function Sources({ data, place, retry }: Props) {
           <Link url="https://www.solarsystemscope.com/textures/">Solar System Scope</Link>，按{' '}
           <Link url="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</Link>{' '}
           授权，已进行球面投影和光照处理。搜索词、地球天气查询坐标会发送至
-          Open-Meteo。仅点击定位按钮时申请设备位置。
+          Open-Meteo。仅在点击定位按钮时获取一次设备位置。其他星球在本机保留地球纬度，按定位时的当地太阳时换算经度。切换预报时段不会移动选点。
         </p>
       )}
       <section className="licenses">

@@ -72,8 +72,8 @@ app.whenReady().then(() => {
     const { response } = await dialog.showMessageBox({
       type: 'question',
       message: chinese()
-        ? '允许星际天气使用当前位置查询当地天气吗？'
-        : 'Allow Orbit Weather to use your location for the local forecast?',
+        ? '允许星际天气获取一次当前位置，用于查询当地天气或换算其他星球上的位置吗？'
+        : 'Allow Orbit Weather to use your location once for local weather or to map a point on another planet?',
       buttons: chinese() ? ['取消', '允许'] : ['Cancel', 'Allow'],
       defaultId: 0,
       cancelId: 0,

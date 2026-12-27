@@ -103,6 +103,13 @@ export const english = {
     'Search is offline. Try a popular city or pick a point on Earth.',
   '未找到匹配地点，请更换关键词。': 'No locations found. Try a different name.',
   '定位中…': 'Finding your location…',
+  '请在系统或浏览器设置中允许访问位置。': 'Allow location access in your device or browser settings.',
+  '请先开启设备的定位服务。': 'Turn on location services on your device.',
+  '定位超时，请重试或手动选点。': 'Location timed out. Retry or pick a point.',
+  从地球定位: 'Map my Earth location',
+  '保留地球纬度，经度按定位时的太阳时换算。':
+    'Keeps your latitude and matches local solar time at the moment of mapping.',
+  地球坐标: 'Earth coordinates',
   '定位不可用，请检查权限，或手动选择位置。':
     'Location unavailable. Check permissions or choose a place manually.',
   放大: 'Zoom in',

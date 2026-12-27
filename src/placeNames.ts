@@ -66,6 +66,7 @@ const names = {
   大西洋: 'Atlantic Ocean',
   自选位置: 'Custom location',
   我的位置: 'My location',
+  地球映射点: 'Mapped point',
 }
 
 const translations = new Map(Object.entries(names))

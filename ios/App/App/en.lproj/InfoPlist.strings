@@ -1,4 +1,4 @@
 "CFBundleDisplayName" = "Orbit Weather";
-"NSLocationWhenInUseUsageDescription" = "Use your location to show the local forecast when you choose Use my location.";
-"NSLocationAlwaysAndWhenInUseUsageDescription" = "Use your location to show the local forecast when you choose Use my location.";
-"NSLocationUsageDescription" = "Use your location to show the local forecast when you choose Use my location.";
+"NSLocationWhenInUseUsageDescription" = "When you tap the location button, Orbit Weather uses your coordinates for local weather or to find a corresponding spot on another planet.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "When you tap the location button, Orbit Weather uses your coordinates for local weather or to find a corresponding spot on another planet.";
+"NSLocationUsageDescription" = "When you tap the location button, Orbit Weather uses your coordinates for local weather or to find a corresponding spot on another planet.";

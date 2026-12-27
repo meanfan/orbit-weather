@@ -100,7 +100,8 @@ export function Hourly({
   const [pos, setPos] = useState({ start: true, end: false })
   const track = useRef<HTMLDivElement>(null)
   function check() {
-    const t = track.current!
+    const t = track.current
+    if (!t) return
     setPos({ start: t.scrollLeft <= 2, end: t.scrollLeft + t.clientWidth >= t.scrollWidth - 2 })
   }
   useEffect(() => {

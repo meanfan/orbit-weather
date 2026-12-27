@@ -26,5 +26,5 @@ mac:
     - from: ../ios/App/App/zh-Hans.lproj
       to: zh-Hans.lproj
   extendInfo:
-    NSLocationUsageDescription: Use your location to show the local forecast when you choose Use my location.
-    NSLocationWhenInUseUsageDescription: Use your location to show the local forecast when you choose Use my location.
+    NSLocationUsageDescription: When you tap the location button, Orbit Weather uses your coordinates for local weather or to find a corresponding spot on another planet.
+    NSLocationWhenInUseUsageDescription: When you tap the location button, Orbit Weather uses your coordinates for local weather or to find a corresponding spot on another planet.
