@@ -26,9 +26,15 @@ import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public class SystemBarsTest {
+    // A WebView drawing weather continuously may never leave the emulator's
+    // main queue idle. Poll the actual layout and dialog states instead.
+    private static void onMain(ActivityScenario<MainActivity> scene, ActivityScenario.ActivityAction<MainActivity> action) {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> scene.onActivity(action));
+    }
+
     private static String evaluate(ActivityScenario<MainActivity> scenario, String script) throws Exception {
         CompletableFuture<String> value = new CompletableFuture<>();
-        scenario.onActivity(activity -> activity.getBridge().getWebView().evaluateJavascript(script, value::complete));
+        onMain(scenario, activity -> activity.getBridge().getWebView().evaluateJavascript(script, value::complete));
         return value.get(10, TimeUnit.SECONDS);
     }
 
@@ -38,7 +44,7 @@ public class SystemBarsTest {
         while (SystemClock.uptimeMillis() < limit) {
             SystemClock.sleep(250);
             CompletableFuture<String> state = new CompletableFuture<>();
-            scenario.onActivity(activity -> {
+            onMain(scenario, activity -> {
                 Window window = activity.getWindow();
                 View root = window.getDecorView();
                 WebView page = activity.getBridge().getWebView();
@@ -106,7 +112,7 @@ public class SystemBarsTest {
             : "!!document.querySelector('dialog." + panel + "-popup[open]')";
         for (int i = 0; i < 60; i++) {
             if ("true".equals(evaluate(scene, script))) {
-                assertEquals(Lifecycle.State.RESUMED, scene.getState());
+                onMain(scene, a -> assertEquals(Lifecycle.State.RESUMED, a.getLifecycle().getCurrentState()));
                 return;
             }
             SystemClock.sleep(150);
@@ -116,50 +122,59 @@ public class SystemBarsTest {
     }
 
     private static void back(ActivityScenario<MainActivity> scene, String from, String to) throws Exception {
+        Log.i("SystemBarsCheck", "Back from " + from);
         waitForPanel(scene, from);
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
         waitForPanel(scene, to);
     }
 
     private static void resumeAtForecast(ActivityScenario<MainActivity> scene) throws Exception {
-        // Sample every visible frame around onStop/onResume, including the first one back.
+        // Sample the first visible frame without running a second animation loop.
+        Log.i("SystemBarsCheck", "Scrolling to forecast");
         evaluate(scene, """
             (() => {
               scrollTo(0, document.body.scrollHeight)
               const world = document.querySelector('.weather-world')
               const canvas = world.querySelector('canvas')
-              let intact = true
-              function check() {
-                if (!document.hidden) {
-                  intact &&= canvas.isConnected && canvas.width > 0 && canvas.height > 0 &&
-                    getComputedStyle(world).opacity === '1'
-                }
-                frame = requestAnimationFrame(check)
+              const intact = () => canvas.isConnected && canvas.width > 0 && canvas.height > 0 &&
+                getComputedStyle(world).opacity === '1' && scrollY > 0
+              let firstFrame
+              function visible() {
+                if (!document.hidden) requestAnimationFrame(() => { firstFrame = intact() })
               }
-              let frame = requestAnimationFrame(check)
+              document.addEventListener('visibilitychange', visible)
               window.finishResumeCheck = () => {
-                cancelAnimationFrame(frame)
-                return intact && scrollY > 0
+                if (firstFrame === undefined) return null
+                document.removeEventListener('visibilitychange', visible)
+                return firstFrame && intact()
               }
             })()
             """);
+        Log.i("SystemBarsCheck", "Stopping activity");
         scene.moveToState(Lifecycle.State.CREATED);
+        Log.i("SystemBarsCheck", "Resuming activity");
         scene.moveToState(Lifecycle.State.RESUMED);
         waitForLayout(scene, false, false);
-        assertEquals("Weather background stayed visible after resume", "true", evaluate(scene, "finishResumeCheck()"));
+        String result = evaluate(scene, "finishResumeCheck()");
+        for (int i = 0; "null".equals(result) && i < 30; i++) {
+            SystemClock.sleep(150);
+            result = evaluate(scene, "finishResumeCheck()");
+        }
+        assertEquals("Weather background stayed visible after resume", "true", result);
+        Log.i("SystemBarsCheck", "First frame at forecast intact");
         evaluate(scene, "scrollTo(0, 0)");
     }
 
-    @Test
+    @Test(timeout = 360000)
     public void fullscreenRotationAndSystemBackKeepWeatherInForeground() throws Exception {
         try (ActivityScenario<MainActivity> scene = ActivityScenario.launch(MainActivity.class)) {
-            scene.onActivity(a -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+            onMain(scene, a -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
             waitForLayout(scene, false, false);
             resumeAtForecast(scene);
             tap(scene, "设置", "Settings");
             tap(scene, "全屏隐藏", "Fullscreen");
             waitForLayout(scene, true, false);
-            scene.onActivity(a -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
+            onMain(scene, a -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE));
             waitForLayout(scene, true, true);
             tap(scene, "透明显示", "Transparent");
             waitForLayout(scene, false, true);
@@ -167,7 +182,7 @@ public class SystemBarsTest {
             back(scene, "about", "settings");
             back(scene, "settings", null);
 
-            scene.onActivity(a -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
+            onMain(scene, a -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
             waitForLayout(scene, false, false);
             tap(scene, "收藏地点", "Favorites");
             back(scene, "favorites", null);
